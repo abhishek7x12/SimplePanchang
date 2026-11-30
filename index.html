@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="shortcut icon" href="favicon.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261127i">
+<link rel="stylesheet" href="styles.css?v=20261129a">
 </head>
 <body>
 
@@ -113,6 +113,16 @@
                 <span class="lm-search-tick" aria-hidden="true">✓</span>
               </div>
             </div>
+            <!-- GPS consent: expands (height only, no fade) when GPS is picked; the OS permission dialog comes only after the box is ticked and the confirm button is tapped -->
+            <div class="lm-consent" id="lm-consent" aria-hidden="true" inert>
+              <div class="lm-consent-inner">
+                <label class="lm-consent-box" for="lm-consent-check">
+                  <input type="checkbox" id="lm-consent-check">
+                  <span class="lm-consent-tick" aria-hidden="true"></span>
+                  <span class="lm-consent-text">मैं सटीक पंचांग के लिए अपनी Current GPS Location के उपयोग की अनुमति देता/देती हूँ।</span>
+                </label>
+              </div>
+            </div>
             <ul class="lm-results" id="lm-results" role="listbox" hidden></ul>
             <div class="lm-status" id="pch-location-status" role="status" aria-live="polite"></div>
           </div>
@@ -149,7 +159,7 @@
           <div class="about-card pch-gt">
             <div class="pch-gt-row">
               <div class="pch-gt-sec pch-gt-sec--loc">
-                <span class="pch-gt-ico" aria-hidden="true">📍</span>
+                <span class="pch-gt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.3"/></svg></span>
                 <div class="pch-gt-val pch-gt-placeval"><span class="pch-gt-placename" id="pch-cal-loc"></span></div>
               </div>
               <span class="pch-gt-sep" aria-hidden="true"></span>
@@ -168,39 +178,24 @@
             <!-- kept for panchang.js (it still writes the selected date here); the calendar above already shows the date -->
             <div id="pch-cal-date" hidden></div>
           </div>
-          <div class="eld-note">Note: पंचांग की गणना आपके द्वारा चुने गए स्थान, समय व दिनांक के आधार पर की गई है।</div>
         </div>
 
-        <!-- Date -->
+        <!-- Panchang (date + core elements merged into one card) -->
         <div class="about-section">
-          <div class="about-section-title">पंचांग तिथि</div>
-          <div class="about-card">
-            <div class="pch-grid">
-              <div class="pch-item pch-tap" data-eld="samvat" role="button" tabindex="0" aria-label="विक्रम संवत — विस्तृत समय-रेखा देखें"><div class="pch-label">विक्रम संवत</div><div class="pch-value" id="pch-tatva-samvat"></div></div>
-              <div class="pch-item pch-tap" data-eld="masa" role="button" tabindex="0" aria-label="पूर्णिमांत मास — विस्तृत समय-रेखा देखें"><div class="pch-label">पूर्णिमांत मास</div><div class="pch-value" id="pch-purnimant-masa"></div></div>
-              <div class="pch-item pch-tap" data-eld="paksha" role="button" tabindex="0" aria-label="पक्ष — विस्तृत समय-रेखा देखें"><div class="pch-label">पक्ष</div><div class="pch-value" id="pch-paksha"></div></div>
-              <div class="pch-item pch-tap" data-eld="tithi" role="button" tabindex="0" aria-label="तिथि — विस्तृत समय-रेखा देखें"><div class="pch-label">तिथि</div><div class="pch-value" id="pch-tithi"></div></div>
-              <div class="pch-item pch-tap" data-eld="ayan" role="button" tabindex="0" aria-label="अयन — विस्तृत समय-रेखा देखें"><div class="pch-label">अयन</div><div class="pch-value" id="pch-ayan"></div></div>
-              <div class="pch-item pch-tap" data-eld="ritu" role="button" tabindex="0" aria-label="ऋतु — विस्तृत समय-रेखा देखें"><div class="pch-label">ऋतु</div><div class="pch-value" id="pch-ritu"></div></div>
-            </div>
+          <div class="about-section-head">
+            <div class="about-section-title">पंचांग</div>
+            <button type="button" class="sec-more-btn sec-more-btn--saffron" onclick="showFullPanchang()">पूर्ण पंचांग देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
           </div>
-        </div>
-
-        <!-- Panchang core elements -->
-        <div class="about-section">
-          <div class="about-section-title">पंचांग तत्व</div>
           <div class="about-card">
-            <div class="pch-grid">
-              <div class="pch-item pch-tap" data-eld="nakshatra" role="button" tabindex="0" aria-label="नक्षत्र — विस्तृत समय-रेखा देखें"><div class="pch-label">नक्षत्र</div><div class="pch-value" id="pch-nakshatra"></div></div>
-              <div class="pch-item pch-tap" data-eld="yoga" role="button" tabindex="0" aria-label="योग — विस्तृत समय-रेखा देखें"><div class="pch-label">योग</div><div class="pch-value" id="pch-yoga"></div></div>
-              <div class="pch-item pch-tap" data-eld="karana" role="button" tabindex="0" aria-label="करण — विस्तृत समय-रेखा देखें"><div class="pch-label">करण</div><div class="pch-value" id="pch-karana"></div></div>
-              <div class="pch-item pch-bad"><div class="pch-label">दिशा शूल</div><div class="pch-value" id="pch-disha-shool"></div></div>
-              <div class="pch-item pch-tap" id="pch-panchak-item" data-eld="panchak" role="button" tabindex="0" aria-label="पंचक — विस्तृत समय-रेखा देखें"><div class="pch-label">पंचक</div><div class="pch-value" id="pch-panchak"></div></div>
-              <div class="pch-item pch-tap" id="pch-vinchudo-item" data-eld="vinchudo" role="button" tabindex="0" aria-label="विंचुडो — विस्तृत समय-रेखा देखें"><div class="pch-label">विंचुडो</div><div class="pch-value" id="pch-vinchudo"></div></div>
-              <div class="pch-item pch-tap" data-eld="chandra" role="button" tabindex="0" aria-label="चंद्र राशि — विस्तृत समय-रेखा देखें"><div class="pch-label">चंद्र राशि</div><div class="pch-value" id="pch-chandra-rashi"></div></div>
-              <div class="pch-item pch-tap" data-eld="surya" role="button" tabindex="0" aria-label="सूर्य राशि — विस्तृत समय-रेखा देखें"><div class="pch-label">सूर्य राशि</div><div class="pch-value" id="pch-surya-rashi"></div></div>
-              <div class="pch-item pch-tap" data-eld="chandrabal" role="button" tabindex="0" aria-label="चंद्रबल — विस्तृत समय-रेखा देखें"><div class="pch-label">चंद्रबल</div><div class="pch-value" id="pch-chandrabalam"></div></div>
-              <div class="pch-item pch-tap" data-eld="tarabal" role="button" tabindex="0" aria-label="ताराबल — विस्तृत समय-रेखा देखें"><div class="pch-label">ताराबल</div><div class="pch-value" id="pch-tarabalam"></div></div>
+            <!-- Home preview: read-only (no data-eld / pch-tap on these items). The complete, tappable set lives on #page-fullpanchang;
+                 both are filled by the same pchRunCalculation() through pchOut(). -->
+            <div class="pch-grid" id="pch-panchang-grid">
+              <div class="pch-item"><div class="pch-label">विक्रम संवत</div><div class="pch-value" id="pch-tatva-samvat"></div></div>
+              <div class="pch-item"><div class="pch-label">पूर्णिमांत मास</div><div class="pch-value" id="pch-purnimant-masa"></div></div>
+              <div class="pch-item"><div class="pch-label">पक्ष</div><div class="pch-value" id="pch-paksha"></div></div>
+              <div class="pch-item"><div class="pch-label">तिथि</div><div class="pch-value" id="pch-tithi"></div></div>
+              <div class="pch-item"><div class="pch-label">नक्षत्र</div><div class="pch-value" id="pch-nakshatra"></div></div>
+              <div class="pch-item" id="pch-panchak-item"><div class="pch-label">पंचक</div><div class="pch-value" id="pch-panchak"></div></div>
             </div>
           </div>
         </div>
@@ -243,6 +238,17 @@
           </div>
         </div>
 
+        <!-- Hora -->
+        <div class="about-section">
+          <div class="about-section-head">
+            <div class="about-section-title">होरा</div>
+            <button type="button" class="sec-more-btn sec-more-btn--saffron" onclick="showHoraFull()">संपूर्ण होरा देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="about-card pch-hora-card">
+            <div id="pch-hora-list"></div>
+          </div>
+        </div>
+
         <!-- Muhurat / Kaal -->
         <div class="about-section">
           <div class="about-section-title">काल</div>
@@ -270,7 +276,7 @@
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title">व्रत त्योहार</div>
-            <button type="button" class="sec-more-btn sec-more-btn--saffron" onclick="showVratTyoharFull()">सभी व्रत-त्योहार देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="sec-more-btn sec-more-btn--maroon" onclick="showVratTyoharFull()">सभी व्रत-त्योहार देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
           </div>
           <div class="about-card">
             <div id="pch-vrat-list">
@@ -283,7 +289,7 @@
         <div class="about-section">
           <div class="about-section-head">
             <div class="about-section-title">सार्वजनिक अवकाश</div>
-            <button type="button" class="sec-more-btn sec-more-btn--green" onclick="showHolidaysFull()">सभी अवकाश देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="sec-more-btn sec-more-btn--black" onclick="showHolidaysFull()">सभी अवकाश देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
           </div>
           <div class="about-card">
             <div id="pch-holiday-list">
@@ -301,7 +307,8 @@
 
   <!-- ── FULL VRAT / TYOHAR LIST PAGE ── -->
   <div class="about-page" id="page-vrattyohar" style="display:none;" lang="hi">
-    <div class="about-banner">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" aria-hidden="true"></div>
       <button class="profile-back" onclick="spCloseDetail()">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -325,7 +332,8 @@
 
   <!-- ── FULL PUBLIC HOLIDAYS LIST PAGE ── -->
   <div class="about-page" id="page-holidays" style="display:none;" lang="hi">
-    <div class="about-banner">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" aria-hidden="true"></div>
       <button class="profile-back" onclick="spCloseDetail()">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -348,9 +356,55 @@
   </div>
 
 
+  <!-- ── FULL PANCHANG PAGE ── -->
+  <div class="about-page" id="page-fullpanchang" style="display:none;" lang="hi">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" aria-hidden="true"></div>
+      <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="ab-title">पूर्ण पंचांग</div>
+      <div class="ab-sub">पंचांग हिंदू कैलेंडर होता है। तिथि, नक्षत्र, योग, करण, शुभ-अशुभ समय, तिथि और त्योहारों की जानकारी मिलती है।</div>
+    </div>
+    <div class="about-body" id="fullpch-body">
+      <!-- Dedicated Panchang page: every item of the former home card, all tap-for-timeline interactions kept.
+           Ids are "fpch-…"; values come from the same calculation as the home card (see pchOut in panchang.js). -->
+      <div class="about-section">
+        <div class="about-card">
+            <div class="pch-grid" id="fpch-panchang-grid">
+              <div class="pch-item pch-tap" data-eld="samvat" role="button" tabindex="0" aria-label="विक्रम संवत — विस्तृत समय-रेखा देखें"><div class="pch-label">विक्रम संवत</div><div class="pch-value" id="fpch-tatva-samvat"></div></div>
+              <div class="pch-item pch-tap" data-eld="masa" role="button" tabindex="0" aria-label="पूर्णिमांत मास — विस्तृत समय-रेखा देखें"><div class="pch-label">पूर्णिमांत मास</div><div class="pch-value" id="fpch-purnimant-masa"></div></div>
+              <div class="pch-item pch-tap" data-eld="paksha" role="button" tabindex="0" aria-label="पक्ष — विस्तृत समय-रेखा देखें"><div class="pch-label">पक्ष</div><div class="pch-value" id="fpch-paksha"></div></div>
+              <div class="pch-item pch-tap" data-eld="tithi" role="button" tabindex="0" aria-label="तिथि — विस्तृत समय-रेखा देखें"><div class="pch-label">तिथि</div><div class="pch-value" id="fpch-tithi"></div></div>
+              <div class="pch-item pch-tap" data-eld="ayan" role="button" tabindex="0" aria-label="अयन — विस्तृत समय-रेखा देखें"><div class="pch-label">अयन</div><div class="pch-value" id="fpch-ayan"></div></div>
+              <div class="pch-item pch-tap" data-eld="ritu" role="button" tabindex="0" aria-label="ऋतु — विस्तृत समय-रेखा देखें"><div class="pch-label">ऋतु</div><div class="pch-value" id="fpch-ritu"></div></div>
+              <div class="pch-item pch-tap" data-eld="nakshatra" role="button" tabindex="0" aria-label="नक्षत्र — विस्तृत समय-रेखा देखें"><div class="pch-label">नक्षत्र</div><div class="pch-value" id="fpch-nakshatra"></div></div>
+              <div class="pch-item pch-tap" data-eld="yoga" role="button" tabindex="0" aria-label="योग — विस्तृत समय-रेखा देखें"><div class="pch-label">योग</div><div class="pch-value" id="fpch-yoga"></div></div>
+              <div class="pch-item pch-tap" data-eld="karana" role="button" tabindex="0" aria-label="करण — विस्तृत समय-रेखा देखें"><div class="pch-label">करण</div><div class="pch-value" id="fpch-karana"></div></div>
+              <div class="pch-item pch-bad"><div class="pch-label">दिशा शूल</div><div class="pch-value" id="fpch-disha-shool"></div></div>
+              <div class="pch-item pch-tap" id="fpch-panchak-item" data-eld="panchak" role="button" tabindex="0" aria-label="पंचक — विस्तृत समय-रेखा देखें"><div class="pch-label">पंचक</div><div class="pch-value" id="fpch-panchak"></div></div>
+              <div class="pch-item pch-tap" id="fpch-vinchudo-item" data-eld="vinchudo" role="button" tabindex="0" aria-label="विंचुडो — विस्तृत समय-रेखा देखें"><div class="pch-label">विंचुडो</div><div class="pch-value" id="fpch-vinchudo"></div></div>
+              <div class="pch-item pch-tap" data-eld="chandra" role="button" tabindex="0" aria-label="चंद्र राशि — विस्तृत समय-रेखा देखें"><div class="pch-label">चंद्र राशि</div><div class="pch-value" id="fpch-chandra-rashi"></div></div>
+              <div class="pch-item pch-tap" data-eld="surya" role="button" tabindex="0" aria-label="सूर्य राशि — विस्तृत समय-रेखा देखें"><div class="pch-label">सूर्य राशि</div><div class="pch-value" id="fpch-surya-rashi"></div></div>
+              <div class="pch-item pch-tap" data-eld="chandrabal" role="button" tabindex="0" aria-label="चंद्रबल — विस्तृत समय-रेखा देखें"><div class="pch-label">चंद्रबल</div><div class="pch-value" id="fpch-chandrabalam"></div></div>
+              <div class="pch-item pch-tap" data-eld="tarabal" role="button" tabindex="0" aria-label="ताराबल — विस्तृत समय-रेखा देखें"><div class="pch-label">ताराबल</div><div class="pch-value" id="fpch-tarabalam"></div></div>
+              <div class="pch-item"><div class="pch-label">शक संवत</div><div class="pch-value" id="fpch-shaka-samvat"></div></div>
+              <div class="pch-item"><div class="pch-label">कलियुग</div><div class="pch-value" id="fpch-kali-samvat"></div></div>
+              <div class="pch-item"><div class="pch-label">वीर निर्वाण संवत</div><div class="pch-value" id="fpch-veer-samvat"></div></div>
+              <div class="pch-item"><div class="pch-label">बुद्ध संवत</div><div class="pch-value" id="fpch-buddha-samvat"></div></div>
+            </div>
+        </div>
+        <div class="eld-note">Note: पंचांग की गणना आपके द्वारा चुने गए स्थान, समय व दिनांक के आधार पर की गई है।</div>
+      </div>
+      <div class="about-footer" data-footer="plain"></div>
+    </div>
+  </div>
+
+
   <!-- ── FULL CHOGHADIYA PAGE ── -->
   <div class="about-page" id="page-choghadiya" style="display:none;" lang="hi">
-    <div class="about-banner">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" aria-hidden="true"></div>
       <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -370,6 +424,100 @@
         <div class="about-section-title">रात्रि का चौघड़िया</div>
         <div class="about-card" id="chogh-full-night"></div>
       </div>
+
+      <!-- ── Choghadiya explainer (static content; no calculation logic) ── -->
+      <div class="about-section chogh-info">
+        <div class="about-section-title">चौघड़िया क्या होता है?</div>
+        <div class="about-card">
+          <p><strong>चौघड़िया</strong> हिंदू पंचांग में शुभ-अशुभ समय देखने की एक सरल और लोकप्रिय पद्धति है। इसे <strong>चौघड़िया मुहूर्त</strong> भी कहा जाता है। इसमें दिन और रात को आठ-आठ भागों में बाँटा जाता है, और प्रत्येक भाग का अपना एक नाम व स्वभाव माना जाता है।</p>
+          <p>चौघड़िया के कुल सात प्रकार हैं। आठ खंडों में सात नाम होने से एक नाम दोहराया जाता है, और क्रम वार के अनुसार बदलता रहता है।</p>
+          <p class="chogh-info-sub">शुभ चौघड़िया</p>
+          <ul class="chogh-info-list">
+            <li><strong>अमृत:</strong> सबसे उत्तम माना जाता है; लगभग सभी शुभ कार्यों के लिए अनुकूल।</li>
+            <li><strong>शुभ:</strong> पूजा-पाठ, मांगलिक और धार्मिक कार्यों के लिए श्रेष्ठ।</li>
+            <li><strong>लाभ:</strong> व्यापार, लेन-देन और विद्यारंभ जैसे कार्यों के लिए अनुकूल।</li>
+          </ul>
+          <p class="chogh-info-sub">सामान्य चौघड़िया</p>
+          <ul class="chogh-info-list">
+            <li><strong>चर:</strong> चलायमान स्वभाव; यात्रा और गतिशील कार्यों के लिए ठीक माना जाता है।</li>
+          </ul>
+          <p class="chogh-info-sub">अशुभ चौघड़िया</p>
+          <ul class="chogh-info-list">
+            <li><strong>रोग:</strong> स्वास्थ्य संबंधी बाधा का सूचक; नए कार्य टालना उचित माना जाता है।</li>
+            <li><strong>काल:</strong> प्रतिकूल समय; शुभ कार्य आरंभ करने से बचा जाता है।</li>
+            <li><strong>उद्वेग:</strong> बेचैनी व अनिश्चितता का सूचक; महत्वपूर्ण कार्य टाले जाते हैं।</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="about-footer" data-footer="plain"></div>
+    </div>
+  </div>
+
+
+  <div class="about-page" id="page-hora" style="display:none;" lang="hi">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" aria-hidden="true"></div>
+      <button class="profile-back" onclick="spCloseDetail()" aria-label="वापस जाएँ">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="ab-title">होरा</div>
+    </div>
+    <div class="about-body">
+      <!-- Shown only while the selected time is before today's sunrise (see pchRenderHoraFull) -->
+      <div class="about-section" id="hora-full-prev-section" style="display:none;">
+        <div class="about-section-title">पिछली रात्रि का होरा (आज के सूर्योदय तक)</div>
+        <div class="about-card pch-hora-card" id="hora-full-prev"></div>
+      </div>
+      <div class="about-section">
+        <div class="about-section-title">दिन का होरा</div>
+        <div class="about-card pch-hora-card" id="hora-full-day"></div>
+      </div>
+      <div class="about-section">
+        <div class="about-section-title">रात्रि का होरा</div>
+        <div class="about-card pch-hora-card" id="hora-full-night"></div>
+      </div>
+
+      <!-- ── Hora explainer (static content; no calculation logic) ── -->
+      <div class="about-section hora-info">
+        <div class="about-section-title">होरा क्या है?</div>
+        <div class="about-card">
+          <p>वैदिक ज्योतिष में <strong>होरा</strong> काल-गणना की एक विशिष्ट प्रणाली है, जो एक सूर्योदय से लेकर अगले दिन के सूर्योदय तक के संपूर्ण चक्र को ग्रहों के प्रभाव के आधार पर <strong>24 सूक्ष्म खंडों</strong> में विभाजित करती है।</p>
+          <ul class="hora-info-list">
+            <li><strong>अवधि की परिवर्तनशीलता:</strong> होरा का चक्र एक सूर्योदय से प्रारंभ होकर अगले सूर्योदय तक चलता है, इसलिए इसके 24 खंडों का ठीक 60-60 मिनट का होना आवश्यक नहीं है। प्रत्येक होरा की वास्तविक अवधि दो क्रमिक सूर्योदय के बीच के कुल समय-अंतराल (दिनमान और रात्रिमान) पर निर्भर करती है। यही कारण है कि ऋतु परिवर्तन और भौगोलिक स्थिति (विभिन्न शहरों के स्थानीय सूर्योदय-सूर्यास्त) के अनुसार होरा का समय बदलता रहता है।</li>
+            <li><strong>आरंभ और ग्रह-क्रम:</strong> किसी भी दिन की प्रथम होरा स्थानीय सूर्योदय के साथ उस दिन के <strong>वार-स्वामी ग्रह</strong> से आरंभ होती है (जैसे सोमवार को सूर्योदय के साथ चंद्रमा की होरा)। इसके पश्चात शेष होराएँ एक सुनिश्चित ग्रह-चक्र के अनुरूप गतिमान रहती हैं: <strong>सूर्य → शुक्र → बुध → चंद्र → शनि → गुरु → मंगल</strong>।</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="about-section hora-info">
+        <div class="about-section-title">किस होरा में कौन-से कार्य अनुकूल हैं?</div>
+        <div class="about-card hora-table-card">
+          <div class="hora-table-wrap">
+            <table class="hora-table">
+              <thead>
+                <tr><th scope="col">ग्रह</th><th scope="col">ग्रह का नैसर्गिक स्वभाव</th><th scope="col">अनुकूल एवं फलदायी कार्य</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">सूर्य होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">अधिकार, नेतृत्व, प्रतिष्ठा, शासन</td><td data-label="अनुकूल एवं फलदायी कार्य">सरकारी व प्रशासनिक कार्य, नीतिगत निर्णय, वरिष्ठ अधिकारियों से भेंट।</td></tr>
+                <tr><th scope="row">चंद्र होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">मन, संवेदना, परिवार, जन-संपर्क</td><td data-label="अनुकूल एवं फलदायी कार्य">यात्रा, पारिवारिक एवं घरेलू विषय, सामाजिक मेलजोल और जन-कल्याण के कार्य।</td></tr>
+                <tr><th scope="row">मंगल होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">ऊर्जा, पराक्रम, भूमि, तकनीक</td><td data-label="अनुकूल एवं फलदायी कार्य">भूमि-भवन से जुड़े सौदे, इंजीनियरिंग, तकनीकी कार्य, खेल-कूद और त्वरित निर्णय।</td></tr>
+                <tr><th scope="row">बुध होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">बुद्धि, संवाद, वाणिज्य, लेखन</td><td data-label="अनुकूल एवं फलदायी कार्य">व्यापारिक वार्ता, पत्राचार, अनुबंध व दस्तावेज़, अध्ययन और लेखा-जोखा।</td></tr>
+                <tr><th scope="row">गुरु होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">ज्ञान, धर्म, विवेक, मार्गदर्शन</td><td data-label="अनुकूल एवं फलदायी कार्य">विद्यारंभ, धार्मिक अनुष्ठान, परामर्श लेना, महत्वपूर्ण और दीर्घकालिक योजनाएँ।</td></tr>
+                <tr><th scope="row">शुक्र होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">सौंदर्य, कला, प्रेम, वैभव</td><td data-label="अनुकूल एवं फलदायी कार्य">वस्त्र, आभूषण व वाहन क्रय, गृह-सज्जा, कला-संगीत और मनोरंजन से जुड़े कार्य।</td></tr>
+                <tr><th scope="row">शनि होरा</th><td data-label="ग्रह का नैसर्गिक स्वभाव">अनुशासन, श्रम, धैर्य, स्थिरता</td><td data-label="अनुकूल एवं फलदायी कार्य">मशीनरी, निर्माण कार्य, रखरखाव (Maintenance) तथा गहन परिश्रम व दीर्घकालिक योजनाएँ।</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-section hora-info">
+        <div class="about-section-title">होरा और मुहूर्त में अंतर</div>
+        <div class="about-card">
+          <p>होरा किसी निश्चित समयावधि पर केवल एक ग्रह के प्रभाव को दर्शाने वाला सरल ज्योतिषीय संकेत है, जिसका उपयोग दैनिक जीवन के सामान्य कार्यों को सुगम बनाने के लिए किया जाता है। इसके विपरीत, <strong>मुहूर्त</strong> एक व्यापक और सूक्ष्म गणना-पद्धति है, जिसमें पंचांग के पाँचों अंगों—तिथि, वार, नक्षत्र, योग, करण—के साथ-साथ लग्न और ग्रह-स्थितियों का समग्र विश्लेषण किया जाता है। अतः विवाह, गृह प्रवेश या अन्य मांगलिक संस्कारों के लिए केवल होरा के स्थान पर पूर्ण मुहूर्त का चयन ही शास्त्रसम्मत एवं श्रेयस्कर माना जाता है।</p>
+        </div>
+      </div>
       <div class="about-footer" data-footer="plain"></div>
     </div>
   </div>
@@ -377,7 +525,8 @@
 
   <!-- ── ELEMENT DETAIL PAGE: previous → current → next timeline for a tapped Panchang container ── -->
   <div class="about-page" id="page-element-detail" style="display:none;" lang="hi">
-    <div class="about-banner">
+    <div class="about-banner ab-themed">
+      <div class="ab-art" id="eld-art" aria-hidden="true"></div>
       <button class="profile-back" onclick="pchCloseElementDetail()" aria-label="वापस जाएँ">
         <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
       </button>
@@ -392,6 +541,12 @@
         </div>
         <div class="about-card eld-card" id="eld-timeline"></div>
         <div class="eld-note" id="eld-note"></div>
+      </div>
+
+      <!-- Explainer for the opened element (static text; filled from ELD_INFO in panchang.js) -->
+      <div class="about-section eld-info" id="eld-info" hidden>
+        <div class="about-section-title" id="eld-info-title"></div>
+        <div class="about-card"><p id="eld-info-text"></p></div>
       </div>
       <div class="about-footer" data-footer="plain"></div>
     </div>
@@ -420,6 +575,7 @@
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.67l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z"/></svg>
               </a>
               <a href="https://www.facebook.com/profile.php?id=100068642541407" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.69.24 2.69.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
+              <a href="https://www.instagram.com/trovato_communications/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></a>
             </div>
           </div>
 
@@ -669,36 +825,138 @@
     </div>
   </div>
 
-  <!-- ── GPS FALLBACK MODAL: app launch fetches the device GPS location directly (no consent checkbox). This modal appears only if GPS could not be obtained (denied / unavailable / timeout): retry GPS, or Jaipur fallback. Never shown once a location exists. ── -->
-  <div id="pch-gps-gate" class="gps-gate" role="dialog" aria-modal="true" aria-labelledby="gps-gate-title" aria-describedby="gps-gate-why" lang="hi" hidden>
-    <div class="gps-gate-card">
-      <div class="gps-hero">
-        <div class="gps-pin" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>
+  <!-- ── GUIDED TOUR POPUP: how the place affects the Panchang. Shown a few seconds after the Panchang appears; only the Change button (spot) and OK are active. Never asks for GPS. ── -->
+  <div id="pch-info-popup" class="pch-info" hidden>
+    <div class="pch-info-card" role="dialog" aria-modal="true" aria-labelledby="pch-info-title" aria-describedby="pch-info-msg" lang="hi">
+      <div class="pch-info-head">
+        <div class="pch-info-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10.5" r="2.4"/></svg>
         </div>
-        <div class="gps-gate-title" id="gps-gate-title">पंचांग गणना के लिए स्थान चुनें</div>
+        <h2 class="pch-info-title" id="pch-info-title">पंचांग गणना के लिए स्थान चुनें</h2>
       </div>
-
-      <div class="gps-body">
-        <div class="gps-why" id="gps-gate-why">
-          <div class="gps-why-h">GPS Location क्यों ज़रूरी है?</div>
-          <p>पंचांग की गणना, तिथि और त्योहार आपके स्थान से प्रभावित होते हैं। सूर्योदय-सूर्यास्त हर शहर में अलग होते हैं, इसलिए <strong>तिथि और त्योहार आपके स्थान के अनुसार बदल जाते हैं।</strong> अपना सटीक पंचांग जानने के लिए हमेशा अपनी GPS Location का ही उपयोग करें।</p>
+      <div class="pch-info-body">
+        <div class="pch-info-box">
+          <div class="pch-info-q"><span>Current Location</span> क्यों ज़रूरी है?</div>
+          <p class="pch-info-msg" id="pch-info-msg">पंचांग की गणना सूर्योदय पर निर्भर होती है, जो कि भिन्न शहरों में अलग-अलग समय पर होता है। <span id="pch-info-eg" hidden>जैसे, अगले दिन कोलकाता में सूर्योदय सुबह <span id="pch-eg-kol"></span> बजे और जैसलमेर में सुबह <span id="pch-eg-jsm"></span> बजे होगा। </span>अपने लिए <strong>सटीक पंचांग</strong> की गणना हेतु सदैव अपनी <strong>Current Location</strong> का उपयोग करें।</p>
         </div>
-
-        <div class="gps-gate-err" id="gps-gate-err" role="alert" aria-live="assertive"></div>
-
-
-
-        <button type="button" class="gps-gate-btn" id="gps-gate-btn" onclick="pchGateRetry()">हाँ, सटीक पंचांग दिखाएँ</button>
-
-        <div class="gps-or"><span>या</span></div>
-
-        <button type="button" class="gps-alt-btn" id="gps-jaipur-btn" onclick="pchGateUseJaipur()">जयपुर, राजस्थान का पंचांग देखें</button>
-
+        <button type="button" class="pch-info-ok" id="pch-info-ok" onclick="pchCloseInfoPopup()">समझ गया, स्थान Current Location चुन लूँगा</button>
       </div>
     </div>
+    <!-- the only live element on the blurred screen: sits exactly over the page's Change button -->
+    <button type="button" class="pch-info-spot" id="pch-info-spot" aria-label="Change" onclick="pchTourChange()">Change</button>
   </div>
 
-<script src="panchang.js?v=20261127d"></script>
+<script src="panchang.js?v=20261201a"></script>
+<script>
+/* Auto-hide / auto-reveal header on scroll */
+(function () {
+  var header = document.querySelector('.header');
+  if (!header) return;
+  var THRESHOLD = 8, lastY = window.pageYOffset || 0, ticking = false;
+  function menuOpen() { var m = document.getElementById('settings-menu'); return !!m && m.classList.contains('open'); }
+  function show() { header.classList.remove('header-hidden'); }
+  function hide() { if (menuOpen()) return; header.classList.add('header-hidden'); }
+  function update() {
+    ticking = false;
+    var y = Math.max(0, window.pageYOffset || document.documentElement.scrollTop || 0);
+    var d = y - lastY;
+    if (y <= 10) { show(); lastY = y; return; }
+    if (Math.abs(d) < THRESHOLD) return;
+    if (d > 0 && y > header.offsetHeight) hide(); else if (d < 0) show();
+    lastY = y;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+  }, { passive: true });
+  /* keyboard focus inside the header must never leave it hidden */
+  header.addEventListener('focusin', show);
+})();
+</script>
+<script>
+/* Themed header artwork for the Full Panchang page and its element (timeline) pages */
+(function () {
+  var N = function (n) { return +n.toFixed(1); };
+  function ring(x, y, r, ex) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" ' + (ex || '') + '/>'; }
+  function dot(x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="currentColor" stroke="none"/>'; }
+  function line(pts) { return '<path d="M' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join('L') + '"/>'; }
+  function rays(x, y, r1, r2, n, off) {
+    var d = '';
+    for (var i = 0; i < n; i++) { var a = 2 * Math.PI * i / n + (off || 0); d += 'M' + N(x + r1 * Math.cos(a)) + ' ' + N(y + r1 * Math.sin(a)) + 'L' + N(x + r2 * Math.cos(a)) + ' ' + N(y + r2 * Math.sin(a)); }
+    return '<path d="' + d + '"/>';
+  }
+  function spark(x, y, s) { return '<path d="M' + x + ' ' + (y - s) + 'Q' + x + ' ' + y + ' ' + (x + s) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + s) + 'Q' + x + ' ' + y + ' ' + (x - s) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - s) + 'Z" fill="currentColor" stroke="none"/>'; }
+  function sun(x, y, r) { return ring(x, y, r) + ring(x, y, r * 0.45) + rays(x, y, r + 3, r + 8, 12, 0); }
+  function phase(x, y, r, f) {   // f = 0 new moon … 0.5 full … 1 new; right side lit while waxing
+    var k = Math.cos(2 * Math.PI * f), rx = Math.max(Math.abs(k) * r, 0.01);
+    var p = '<path fill="currentColor" fill-opacity=".55" d="M' + x + ' ' + (y - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + r) + 'A' + N(rx) + ' ' + r + ' 0 0 ' + (k > 0 ? 0 : 1) + ' ' + x + ' ' + (y - r) + 'Z"' + (f > 0.5 ? ' transform="translate(' + 2 * x + ' 0) scale(-1 1)"' : '') + '/>';
+    return ring(x, y, r) + (f > 0.02 && f < 0.98 ? p : '');
+  }
+  function cres(x, y, r) { return phase(x, y, r, 0.12); }
+  function cycle(x, y, R, r, n) { var s = ring(x, y, R, 'stroke-dasharray="1 3"'); for (var i = 0; i < n; i++) { var a = 2 * Math.PI * i / n - Math.PI / 2; s += phase(N(x + R * Math.cos(a)), N(y + R * Math.sin(a)), r, i / n); } return s; }
+  function dots(x, y, R, n, r) { var s = ''; for (var i = 0; i < n; i++) { var a = 2 * Math.PI * i / n - Math.PI / 2; s += dot(N(x + R * Math.cos(a)), N(y + R * Math.sin(a)), r); } return s; }
+  function wheel(x, y, R) { return ring(x, y, R) + ring(x, y, R * 0.72) + ring(x, y, R * 0.34) + rays(x, y, R * 0.34, R * 0.72, 12, 0) + rays(x, y, R, R + 4, 36, 0) + dots(x, y, R * 0.53, 12, 1.1); }
+  function lotus(x, y, R, n) {
+    var s = ring(x, y, R * 0.28);
+    for (var i = 0; i < n; i++) { var a = 360 * i / n; s += '<ellipse cx="0" cy="' + N(-R * 0.62) + '" rx="' + N(R * 0.16) + '" ry="' + N(R * 0.36) + '" transform="translate(' + x + ' ' + y + ') rotate(' + a + ')"/>'; }
+    return s;
+  }
+  function drop(x, y) { return '<path d="M' + x + ' ' + (y - 7) + 'C' + (x + 6) + ' ' + y + ' ' + (x + 5) + ' ' + (y + 5) + ' ' + x + ' ' + (y + 5) + 'C' + (x - 5) + ' ' + (y + 5) + ' ' + (x - 6) + ' ' + y + ' ' + x + ' ' + (y - 7) + 'Z"/>'; }
+  function leaf(x, y, a) { return '<path d="M0 0Q9 -14 22 -4Q10 12 0 0Z M0 0L18 -3" transform="translate(' + x + ' ' + y + ') rotate(' + a + ')"/>'; }
+  function star5(x, y, R) { var pts = [], i; for (i = 0; i < 5; i++) { var a = 2 * Math.PI * i / 5 - Math.PI / 2; pts.push([N(x + R * Math.cos(a)), N(y + R * Math.sin(a))]); } return line(pts.concat([pts[0]])) + pts.map(function (p) { return spark(p[0], p[1], 3); }).join(''); }
+  function mirror(body) { return '<g transform="translate(480 0) scale(-1 1)">' + body + '</g>'; }
+
+  var M = {
+    full: function () { return sun(96, 50, 12) + cres(142, 28, 7) + spark(170, 72, 3) + wheel(436, 50, 56) + spark(340, 26, 2.5) + spark(372, 76, 2); },
+    tithi: function () {
+      var s = '', L = [0.06, 0.16, 0.26, 0.38], R = [0.94, 0.84, 0.74, 0.62];
+      for (var i = 0; i < 4; i++) s += phase(76 + i * 24, 50, 9, L[i]) + phase(456 - i * 26, 50, 9, R[i]);
+      return s + spark(150, 30, 2.5) + spark(330, 72, 2.5);
+    },
+    paksha: function () { return phase(90, 50, 14, 0.5) + ring(90, 50, 20, 'stroke-dasharray="1 3"') + ring(90, 50, 26, 'stroke-dasharray="1 4"') + ring(444, 50, 14) + ring(444, 50, 20, 'stroke-dasharray="1 3"') + dots(444, 50, 26, 12, 1) + spark(120, 28, 3) + spark(360, 74, 3); },
+    nakshatra: function () { var a = [[70, 72], [98, 44], [132, 58], [160, 30]], b = [[368, 30], [396, 56], [430, 40], [458, 72]]; return line(a) + a.map(function (p) { return spark(p[0], p[1], 4); }).join('') + line(b) + b.map(function (p) { return spark(p[0], p[1], 4); }).join('') + cres(150, 70, 6); },
+    yoga: function () { var g = sun(88, 50, 10) + ring(106, 50, 11) + phase(106, 50, 11, 0.3); return g + mirror(g) + spark(150, 28, 2.5); },
+    karana: function () { var g = '<path d="M88 34A16 16 0 0 0 88 66Z" fill="currentColor" fill-opacity=".5"/>' + ring(88, 50, 16) + ring(88, 50, 22, 'stroke-dasharray="1 3"'); return g + mirror(g) + spark(130, 74, 2.5); },
+    chandra: function () { return cres(88, 50, 14) + spark(130, 30, 3) + ring(440, 50, 26) + ring(440, 50, 14) + dots(440, 50, 20, 12, 1.2) + cres(440, 50, 8); },
+    surya: function () { return sun(440, 50, 16) + rays(440, 50, 28, 33, 16, 0.2) + ring(440, 50, 40, 'stroke-dasharray="1 4"') + sun(88, 50, 9) + spark(140, 74, 2.5); },
+    masa: function () { return cycle(436, 50, 30, 6, 8) + ring(436, 50, 12) + cycle(94, 50, 22, 5, 8) + spark(130, 28, 2.5); },
+    ritu: function () { return sun(84, 38, 9) + drop(122, 66) + drop(140, 46) + drop(104, 72) + leaf(400, 70, -50) + leaf(424, 58, -20) + leaf(448, 70, -60) + line([[392, 78], [440, 40]]) + spark(120, 24, 2.5); },
+    ayan: function () { return '<path d="M66 80Q118 4 170 80"/>' + sun(118, 34, 7) + '<path d="M368 34Q420 110 472 34" stroke-dasharray="3 4"/>' + ring(420, 72, 7) + rays(420, 72, 10, 14, 8, 0); },
+    samvat: function () { return lotus(436, 50, 36, 12) + ring(436, 50, 42, 'stroke-dasharray="1 4"') + lotus(94, 50, 22, 8) + spark(130, 28, 2.5) + spark(350, 76, 2.5); },
+    panchak: function () { return star5(92, 52, 22) + star5(430, 52, 22) + ring(92, 52, 30, 'stroke-dasharray="1 4"') + ring(430, 52, 30, 'stroke-dasharray="1 4"'); },
+    vinchudo: function () { var g = '<path d="M16 86C14 48 66 70 62 38C60 26 48 22 44 30"/>' + spark(44, 30, 4) + dots(36, 70, 0.1, 1, 0) + cres(86, 30, 7); return '<g transform="translate(44 0)">' + g + '</g>' + mirror(g); },
+    chandrabal: function () { return ring(436, 50, 28, 'stroke-dasharray="2 3"') + dots(436, 50, 28, 12, 1.2) + phase(436, 50, 10, 0.5) + ring(92, 50, 20, 'stroke-dasharray="2 3"') + dots(92, 50, 20, 12, 1) + cres(92, 50, 7); },
+    chogh: function () {   // चौ-घड़िया: day dial and night dial, each split into four parts
+      function half(cx, cy, r) {
+        var d = '<path d="M' + (cx - r - 6) + ' ' + cy + 'H' + (cx + r + 6) + 'M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '"/>';
+        d += '<path stroke-dasharray="1 3" d="M' + N(cx - r * 0.6) + ' ' + cy + 'A' + N(r * 0.6) + ' ' + N(r * 0.6) + ' 0 0 1 ' + N(cx + r * 0.6) + ' ' + cy + '"/>';
+        for (var k = 1; k < 4; k++) { var a = Math.PI * k / 4; d += '<path d="M' + N(cx + r * 0.6 * Math.cos(a)) + ' ' + N(cy - r * 0.6 * Math.sin(a)) + 'L' + N(cx + r * Math.cos(a)) + ' ' + N(cy - r * Math.sin(a)) + '"/>'; }
+        return d;
+      }
+      var day = half(96, 82, 36) + '<path d="M87 82A9 9 0 0 1 105 82"/>', i, a;
+      for (i = 0; i < 7; i++) { a = Math.PI * i / 6; day += '<path d="M' + N(96 + 13 * Math.cos(a)) + ' ' + N(82 - 13 * Math.sin(a)) + 'L' + N(96 + 17 * Math.cos(a)) + ' ' + N(82 - 17 * Math.sin(a)) + '"/>'; }
+      var night = half(384, 82, 36) + cres(384, 70, 8) + spark(366, 54, 2.5) + spark(404, 58, 2.2) + spark(384, 44, 2);
+      return day + night + spark(176, 34, 2.5) + spark(304, 34, 2.5) + spark(160, 70, 2);
+    },
+    hora: function () {   // होरा: 24-part dial with seven graha dots, Saturn and the Sun/Moon
+      var s = ring(436, 50, 36) + rays(436, 50, 36, 41, 24, 0) + ring(436, 50, 25, 'stroke-dasharray="1 4"'), sz = [3, 2.2, 2.6, 1.8, 3, 2.2, 1.7], i, a;
+      for (i = 0; i < 7; i++) { a = 2 * Math.PI * i / 7 - Math.PI / 2; s += dot(N(436 + 25 * Math.cos(a)), N(50 + 25 * Math.sin(a)), sz[i]); }
+      s += '<path d="M436 50L436 32M436 50L448 56"/>' + ring(436, 50, 3);
+      s += ring(98, 52, 11) + '<ellipse cx="98" cy="52" rx="27" ry="7" transform="rotate(-18 98 52)"/>' + sun(158, 74, 5) + cres(150, 28, 6) + spark(58, 30, 2.5) + spark(60, 76, 2);
+      return s;
+    },
+    vrat: function () { return '<path d=\"M72 64Q92 84 112 64Z\"/><path d=\"M92 60Q83 47 92 33Q101 47 92 60Z\" fill=\"currentColor\" fill-opacity=\".5\"/>' + spark(130, 30, 3) + spark(60, 34, 2.5) + lotus(436, 50, 36, 12) + ring(436, 50, 42, 'stroke-dasharray=\"1 4\"') + spark(350, 28, 2.5) + spark(366, 74, 2); },
+    holiday: function () { return '<rect x=\"66\" y=\"30\" width=\"52\" height=\"42\" rx=\"6\"/><path d=\"M66 44H118M82 24V35M102 24V35\"/>' + dots(92, 58, 0.1, 1, 0) + dot(80, 55, 1.4) + dot(92, 55, 1.4) + dot(104, 55, 1.4) + dot(80, 64, 1.4) + dot(92, 64, 1.4) + spark(140, 30, 2.5) + ring(436, 50, 30) + ring(436, 50, 7) + rays(436, 50, 7, 30, 24, 0) + ring(436, 50, 36, 'stroke-dasharray=\"1 4\"') + spark(350, 74, 2.5); },
+    tarabal: function () { return spark(436, 50, 22) + ring(436, 50, 30, 'stroke-dasharray="1 3"') + dots(436, 50, 34, 9, 1.4) + spark(92, 50, 14) + dots(92, 50, 22, 9, 1.2); }
+  };
+  function svg(key) {
+    var f = M[key] || M.full;
+    return '<svg viewBox="0 0 480 100" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + f() + '</svg>';
+  }
+  var fp = document.querySelector('#page-fullpanchang .ab-art');
+  if (fp) fp.innerHTML = svg('full');
+  [['page-choghadiya', 'chogh'], ['page-hora', 'hora'], ['page-vrattyohar', 'vrat'], ['page-holidays', 'holiday']].forEach(function (a) { var el = document.querySelector('#' + a[0] + ' .ab-art'); if (el) el.innerHTML = svg(a[1]); });
+  window.spSetEldArt = function (key) { var el = document.getElementById('eld-art'); if (el) el.innerHTML = svg(key); };
+})();
+</script>
 </body>
 </html>
