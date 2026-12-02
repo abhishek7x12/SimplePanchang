@@ -177,26 +177,45 @@
     const alt = Math.asin(Math.sin(latr)*Math.sin(decr) + Math.cos(latr)*Math.cos(decr)*Math.cos(har));
     return alt * R2D;
   }
-  // scan in 10-min steps to find rise & set crossings of altitude=0 (with ~0.125deg
-  // refraction+radius correction). Window extends up to 48h past local midnight
-  // because the Moon rises ~50min later each day, so a rise late in the day
-  // often doesn't set until after the next midnight — without the extended
-  // window that set would be missed and show as N/A.
-  function findMoonRiseSet(jdMidnightUTC, lat, lon) {
-    const H0 = 0.125; // approx correction for horizon dip/refraction/semidiameter
-    let prevAlt = moonAltitude(jdMidnightUTC, lat, lon) + H0;
-    let rise = null, set = null;
+  // Moonrise / moonset. moonAltitude() is the GEOCENTRIC altitude of the Moon's centre, so
+  // (Meeus ch.15) the Moon's upper limb touches the refracted horizon when that altitude
+  // is +0.125 deg (= 0.7275 * horizontal parallax - 34' refraction). Scan in 10-min steps
+  // for the sign change of (altitude - 0.125), then bisect each crossing to well under a
+  // second. The window extends up to 48h past the start because the Moon rises ~50 min
+  // later each day, so a rise late in the day often doesn't set until after the next
+  // midnight - a 24h window would miss that set and show N/A.
+  function findMoonRiseSet(jdStartUTC, lat, lon) {
+    const H0 = 0.125;
+    const f = function (jd) { return moonAltitude(jd, lat, lon) - H0; };
+    // exact time of the sign change of f inside [lo, hi]
+    const crossing = function (lo, hi) {
+      const negLo = f(lo) < 0;
+      for (let i = 0; i < 14; i++) {               // 10 min / 2^14 = 0.04 s
+        const mid = (lo + hi) / 2;
+        if ((f(mid) < 0) === negLo) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
     const stepMin = 10;
     const maxMin = 2880; // 48h
+    let prevJD = jdStartUTC, prevAlt = f(prevJD);
+    let rise = null, set = null;
     for (let m = stepMin; m <= maxMin; m += stepMin) {
-      const jd = jdMidnightUTC + m/1440;
-      const alt = moonAltitude(jd, lat, lon) + H0;
-      if (prevAlt < 0 && alt >= 0 && !rise) rise = jdMidnightUTC + (m - stepMin/2)/1440;
-      if (prevAlt >= 0 && alt < 0 && !set) set = jdMidnightUTC + (m - stepMin/2)/1440;
-      prevAlt = alt;
+      const jd = jdStartUTC + m / 1440;
+      const alt = f(jd);
+      if (!rise && prevAlt < 0 && alt >= 0) rise = crossing(prevJD, jd);
+      if (!set && prevAlt >= 0 && alt < 0) set = crossing(prevJD, jd);
+      prevJD = jd; prevAlt = alt;
       if (rise && set) break;
     }
     return { riseJD: rise, setJD: set };
+  }
+  // JD (UTC) of the most recent LOCAL midnight at or before `date`, for a zone `tzMin`
+  // minutes east of UTC. (A plain Math.floor(julianDay(..)) would start the window at
+  // 12:00 UTC, i.e. the evening before in India, and could return yesterday's event.)
+  function localMidnightJD(date, tzMin) {
+    const localMs = date.getTime() + tzMin * 60000;
+    return julianDay(new Date(Math.floor(localMs / 86400000) * 86400000 - tzMin * 60000));
   }
 
   /* ── Panchang element names (Hindi) ── */
@@ -515,8 +534,11 @@
     return { start, end };
   }
   function abhijitWindow(sunrise, sunset) {
+    // 8th of the 15 day-muhurtas (sunrise→sunset ÷ 15), centred on local midday — so it is ~48 min only at the
+    // equinox and shorter in winter / longer in summer (Drik Panchang, Muhurta Chintamani).
     const noon = new Date((sunrise.getTime() + sunset.getTime()) / 2);
-    return { start: addMinutes(noon, -24), end: addMinutes(noon, 24) };
+    const half = (sunset - sunrise) / 60000 / 15 / 2;
+    return { start: addMinutes(noon, -half), end: addMinutes(noon, half) };
   }
   // Brahma Muhurt: the 48-minute window ending 48 minutes before sunrise
   // (i.e. starting 1h36m before sunrise) — the traditional pre-dawn period
@@ -606,7 +628,7 @@
   }
 
   /* ── Location handling ── */
-  let PCH = { lat: null, lon: null, name: '', state: '', tzOffsetMin: 330, iana: '', customDateTime: null }; // default IST offset fallback; customDateTime null = live "now"
+  let PCH = { lat: null, lon: null, name: '', place: '', state: '', tzOffsetMin: 330, iana: '', customDateTime: null }; // default IST offset fallback; customDateTime null = live "now"
 
 
   /* ── Busy overlay (glass blur + animated icon) ──
@@ -711,10 +733,69 @@
     document.getElementById('pch-choghadiya-list').innerHTML = html;
     document.getElementById('pch-chogh-title').textContent = 'चौघड़िया';
   }
+  /* Date switcher on the full Choghadiya page: one control (above the day Choghadiya) moves BOTH the day and the
+     night lists to the previous / next date. ymd === null (or equal to the app's own date) = the app's data. */
+  const pchChoghView = { ymd: null, data: null, gen: 0 };
+  let pchChoghBaseYmd = null;   // local date (YYYY-MM-DD) the app is currently calculated for
+  function pchChoghActive() { return (pchChoghView.ymd && pchChoghView.ymd !== pchChoghBaseYmd && pchChoghView.data) ? pchChoghView.data : pchLastChogh; }
+  function pchChoghShiftYmd(ymd, dir) {
+    const p = ymd.split('-').map(Number), t = Date.UTC(p[0], p[1] - 1, p[2] + dir);
+    return new Date(t).toISOString().slice(0, 10);
+  }
+  async function pchChoghComputeFor(ymd) {
+    const p = ymd.split('-').map(Number);
+    const res = await Promise.all([
+      pchSunTimesWithFallback(ymd), pchSunTimesWithFallback(pchChoghShiftYmd(ymd, 1)),
+      pchSunTimesWithFallback(pchChoghShiftYmd(ymd, -1)).catch(function () { return null; })
+    ]);
+    const day = res[0], next = res[1], prev = res[2];
+    const wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    return buildChoghadiya(day.sunrise, day.sunset, (next && next.sunrise) || addMinutes(day.sunrise, 1440), wd,
+      (prev && prev.sunset) || addMinutes(day.sunset, -1440));
+  }
+  function pchChoghUpdateDateNav() {
+    const ymd = pchChoghView.ymd || pchChoghBaseYmd;
+    const lab = document.getElementById('chogh-date-label');
+    if (!lab || !ymd) return;
+    const p = ymd.split('-').map(Number);
+    lab.textContent = p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1] + ' ' + p[0] + ', ' + WEEKDAY_NAMES[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+    // short Hindi date on every card title (e.g. "02 दिस"); the previous-night card belongs to the day before
+    const SHORT = ['जन','फर','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+    const shortOf = function (dayOff) { const q = new Date(Date.UTC(p[0], p[1] - 1, p[2] + dayOff)); return pad2(q.getUTCDate()) + ' ' + SHORT[q.getUTCMonth()]; };
+    // card dates act as a day indicator, so they show only while the previous night's card is on screen too
+    const ps = document.getElementById('chogh-full-prev-section'), showDates = !!ps && ps.style.display !== 'none';
+    [['prev', -1], ['day', 0], ['night', 0]].forEach(function (x) { const el = document.getElementById('chogh-card-date-' + x[0]); if (el) { el.textContent = shortOf(x[1]); el.style.display = showDates ? '' : 'none'; } });
+    const prevB = document.getElementById('chogh-date-prev'), nextB = document.getElementById('chogh-date-next');
+    if (prevB) prevB.disabled = Date.UTC(p[0], p[1] - 1, p[2] - 1) < pchCalMinUTC();
+    if (nextB) nextB.disabled = Date.UTC(p[0], p[1] - 1, p[2] + 1) > pchCalMaxUTC();
+  }
+  window.pchChoghDateNav = async function (dir) {
+    const cur = pchChoghView.ymd || pchChoghBaseYmd;
+    if (!cur) return;
+    const nxt = pchChoghShiftYmd(cur, dir), p = nxt.split('-').map(Number), u = Date.UTC(p[0], p[1] - 1, p[2]);
+    if (u < pchCalMinUTC() || u > pchCalMaxUTC()) return;
+    pchChoghView.ymd = nxt;
+    const myGen = ++pchChoghView.gen;
+    if (nxt === pchChoghBaseYmd) { pchChoghView.data = null; }
+    else {
+      try { const d = await pchChoghComputeFor(nxt); if (myGen !== pchChoghView.gen) return; pchChoghView.data = d; }
+      catch (e) { if (myGen === pchChoghView.gen) { pchChoghView.ymd = cur; } return; }
+    }
+    pchRenderChoghadiyaFull();
+  };
+  function pchChoghResetView() { pchChoghView.ymd = null; pchChoghView.data = null; pchChoghView.gen++; }
+  // After the app recalculates (location / date change, 60 s refresh): keep the viewed date if the user moved it.
+  function pchChoghAfterCalc() {
+    if (pchChoghView.ymd && pchChoghView.ymd !== pchChoghBaseYmd) {
+      const ymd = pchChoghView.ymd, myGen = ++pchChoghView.gen;
+      pchChoghComputeFor(ymd).then(function (d) { if (myGen === pchChoghView.gen) { pchChoghView.data = d; pchRenderChoghadiyaFull(); } }).catch(function () {});
+    } else { pchChoghView.ymd = null; pchChoghView.data = null; }
+  }
   function pchRenderChoghadiyaFull() {
-    if (!pchLastChogh) return;
+    const D = pchChoghActive();
+    if (!D) return;
     const tz = PCH.tzOffsetMin || 330;
-    const all = pchChoghAll();
+    const all = D.prevNightRows.concat(D.dayRows, D.nightRows);
     const cur = pchChoghNowIndex(all);
     const nowRow = cur >= 0 ? all[cur] : null;
     const prevEl = document.getElementById('chogh-full-prev');
@@ -723,11 +804,12 @@
     const nightEl = document.getElementById('chogh-full-night');
     // Previous night's slots are only shown while the selected time is still
     // before today's sunrise; after that they are history and just add clutter.
-    const beforeSunrise = !!nowRow && pchLastChogh.prevNightRows.indexOf(nowRow) !== -1;
+    const beforeSunrise = !!nowRow && D.prevNightRows.indexOf(nowRow) !== -1;
     if (prevSec) prevSec.style.display = beforeSunrise ? '' : 'none';
-    if (prevEl) prevEl.innerHTML = beforeSunrise ? pchLastChogh.prevNightRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('') : '';
-    if (dayEl) dayEl.innerHTML = pchLastChogh.dayRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('');
-    if (nightEl) nightEl.innerHTML = pchLastChogh.nightRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('');
+    if (prevEl) prevEl.innerHTML = beforeSunrise ? D.prevNightRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('') : '';
+    if (dayEl) dayEl.innerHTML = D.dayRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('');
+    if (nightEl) nightEl.innerHTML = D.nightRows.map(r => pchChoghRowHTML(r, tz, r === nowRow)).join('');
+    pchChoghUpdateDateNav();
   }
 
   /* ── Hora (होरा) ──
@@ -809,20 +891,74 @@
     const from = cur < 0 ? pchLastHora.prevNightRows.length : cur;   // no running slot found: start from today's first day hora
     el.innerHTML = all.slice(from, from + 4).map(function (r, k) { return pchHoraCardRowHTML(r, tz, cur >= 0 && k === 0); }).join('');
   }
+  /* Date switcher on the full Hora page (same behaviour as the Choghadiya page): one control above the day Hora
+     moves BOTH the day and the night lists to the previous / next date. */
+  const pchHoraView = { ymd: null, data: null, gen: 0 };
+  let pchHoraBaseYmd = null;   // local date (YYYY-MM-DD) the app is currently calculated for
+  function pchHoraActive() { return (pchHoraView.ymd && pchHoraView.ymd !== pchHoraBaseYmd && pchHoraView.data) ? pchHoraView.data : pchLastHora; }
+  async function pchHoraComputeFor(ymd) {
+    const p = ymd.split('-').map(Number);
+    const res = await Promise.all([
+      pchSunTimesWithFallback(ymd), pchSunTimesWithFallback(pchChoghShiftYmd(ymd, 1)),
+      pchSunTimesWithFallback(pchChoghShiftYmd(ymd, -1)).catch(function () { return null; })
+    ]);
+    const day = res[0], next = res[1], prev = res[2];
+    const wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    return buildHora(day.sunrise, day.sunset, (next && next.sunrise) || addMinutes(day.sunrise, 1440), wd,
+      (prev && prev.sunset) || addMinutes(day.sunset, -1440));
+  }
+  function pchHoraUpdateDateNav() {
+    const ymd = pchHoraView.ymd || pchHoraBaseYmd;
+    const lab = document.getElementById('hora-date-label');
+    if (!lab || !ymd) return;
+    const p = ymd.split('-').map(Number);
+    lab.textContent = p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1] + ' ' + p[0] + ', ' + WEEKDAY_NAMES[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+    const SHORT = ['जन','फर','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+    const shortOf = function (dayOff) { const q = new Date(Date.UTC(p[0], p[1] - 1, p[2] + dayOff)); return pad2(q.getUTCDate()) + ' ' + SHORT[q.getUTCMonth()]; };
+    // card dates act as a day indicator, so they show only while the previous night's card is on screen too
+    const ps = document.getElementById('hora-full-prev-section'), showDates = !!ps && ps.style.display !== 'none';
+    [['prev', -1], ['day', 0], ['night', 0]].forEach(function (x) { const el = document.getElementById('hora-card-date-' + x[0]); if (el) { el.textContent = shortOf(x[1]); el.style.display = showDates ? '' : 'none'; } });
+    const prevB = document.getElementById('hora-date-prev'), nextB = document.getElementById('hora-date-next');
+    if (prevB) prevB.disabled = Date.UTC(p[0], p[1] - 1, p[2] - 1) < pchCalMinUTC();
+    if (nextB) nextB.disabled = Date.UTC(p[0], p[1] - 1, p[2] + 1) > pchCalMaxUTC();
+  }
+  window.pchHoraDateNav = async function (dir) {
+    const cur = pchHoraView.ymd || pchHoraBaseYmd;
+    if (!cur) return;
+    const nxt = pchChoghShiftYmd(cur, dir), p = nxt.split('-').map(Number), u = Date.UTC(p[0], p[1] - 1, p[2]);
+    if (u < pchCalMinUTC() || u > pchCalMaxUTC()) return;
+    pchHoraView.ymd = nxt;
+    const myGen = ++pchHoraView.gen;
+    if (nxt === pchHoraBaseYmd) { pchHoraView.data = null; }
+    else {
+      try { const d = await pchHoraComputeFor(nxt); if (myGen !== pchHoraView.gen) return; pchHoraView.data = d; }
+      catch (e) { if (myGen === pchHoraView.gen) { pchHoraView.ymd = cur; } return; }
+    }
+    pchRenderHoraFull();
+  };
+  function pchHoraResetView() { pchHoraView.ymd = null; pchHoraView.data = null; pchHoraView.gen++; }
+  function pchHoraAfterCalc() {
+    if (pchHoraView.ymd && pchHoraView.ymd !== pchHoraBaseYmd) {
+      const ymd = pchHoraView.ymd, myGen = ++pchHoraView.gen;
+      pchHoraComputeFor(ymd).then(function (d) { if (myGen === pchHoraView.gen) { pchHoraView.data = d; pchRenderHoraFull(); } }).catch(function () {});
+    } else { pchHoraView.ymd = null; pchHoraView.data = null; }
+  }
   function pchRenderHoraFull() {
-    if (!pchLastHora) return;
+    const D = pchHoraActive();
+    if (!D) return;
     const tz = PCH.tzOffsetMin || 330;
-    const all = pchHoraAll();
+    const all = D.prevNightRows.concat(D.dayRows, D.nightRows);
     const cur = pchHoraNowIndex(all);
     const nowRow = cur >= 0 ? all[cur] : null, nowDate = pchHoraNowDate();
     const row = function (r) { return pchHoraFullRowHTML(r, tz, r === nowRow, nowDate); };
     const prevEl = document.getElementById('hora-full-prev'), prevSec = document.getElementById('hora-full-prev-section');
     const dayEl = document.getElementById('hora-full-day'), nightEl = document.getElementById('hora-full-night');
-    const beforeSunrise = !!nowRow && pchLastHora.prevNightRows.indexOf(nowRow) !== -1;   // previous night only matters before today's sunrise
+    const beforeSunrise = !!nowRow && D.prevNightRows.indexOf(nowRow) !== -1;   // previous night only matters before today's sunrise
     if (prevSec) prevSec.style.display = beforeSunrise ? '' : 'none';
-    if (prevEl) prevEl.innerHTML = beforeSunrise ? pchLastHora.prevNightRows.map(row).join('') : '';
-    if (dayEl) dayEl.innerHTML = pchLastHora.dayRows.map(row).join('');
-    if (nightEl) nightEl.innerHTML = pchLastHora.nightRows.map(row).join('');
+    if (prevEl) prevEl.innerHTML = beforeSunrise ? D.prevNightRows.map(row).join('') : '';
+    if (dayEl) dayEl.innerHTML = D.dayRows.map(row).join('');
+    if (nightEl) nightEl.innerHTML = D.nightRows.map(row).join('');
+    pchHoraUpdateDateNav();
   }
   // ── Muhurt: auspicious dates of the month for particular works ──
   // Keyed by 'YYYY-MM'. To add a month, add another key. A work with no date that month can be left out, or given days: [] and a note.
@@ -1033,6 +1169,7 @@
   function pchHoraScrollToLive() { pchScrollToLive('page-hora', function (page) { return page.querySelector('.pch-hora-row.is-live'); }); }
   window.showHoraFull = function showHoraFull() {
     spDetailOpening('page-hora');
+    pchHoraResetView();
     pchRenderHoraFull();
     showSecondaryPage('page-hora');
     spDetailOpened();
@@ -1040,6 +1177,7 @@
   };
   window.showChoghadiyaFull = function showChoghadiyaFull() {
     spDetailOpening('page-choghadiya');
+    pchChoghResetView();
     pchRenderChoghadiyaFull();
     showSecondaryPage('page-choghadiya');
     spDetailOpened();
@@ -1084,7 +1222,7 @@
           return {
             firstName: legacyName ? legacyName.firstName : (p.firstName || ''),
             lastName: legacyName ? legacyName.lastName : (p.lastName || ''),
-            photo: p.photo || '',
+            photo: (typeof p.photo === 'string' && p.photo.indexOf('data:image/') === 0) ? p.photo : '',   // stored data may be edited by hand: accept only an inline image
             birthDate: p.birthDate || '',
             birthTime: p.birthTime || '12:00'
           };
@@ -1498,15 +1636,61 @@
       pchShowInfoPopup();
     }, PCH_TOUR_DELAY_MS);
   }
-  function pchShowInfoPopup() {
+  /* Soft scroll for the tour popup, timed exactly like the Hora page's scroll-to-live-item (ease-in-out cubic, 0.9–1.7 s by
+     distance). It never fights the user: while a finger is down / the wheel or a key is in use the animation waits,
+     then carries on from wherever the user left the page. getTarget() is re-read every frame (the button may move while
+     the page settles). Resolves when it arrives (or after maxMs). */
+  let pchSoftToken = 0;
+  function pchSoftScroll(getTarget, maxMs) {
+    const token = ++pchSoftToken;
+    const jump = function (y) { try { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } };
+    const clampT = function () { return Math.max(0, Math.min(Math.max(0, document.documentElement.scrollHeight - window.innerHeight), Math.round(getTarget()))); };
+    return new Promise(function (resolve) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { jump(clampT()); resolve(); return; }
+      let touching = false, lastUser = 0, raf = 0;
+      const mark = function () { lastUser = performance.now(); };
+      const tStart = function () { touching = true; mark(); }, tEnd = function () { touching = false; mark(); };
+      const L = [['touchstart', tStart], ['touchend', tEnd], ['touchcancel', tEnd], ['wheel', mark], ['keydown', mark]];
+      L.forEach(function (x) { window.addEventListener(x[0], x[1], { passive: true, capture: true }); });
+      const done = function () { cancelAnimationFrame(raf); L.forEach(function (x) { window.removeEventListener(x[0], x[1], true); }); resolve(); };
+      // Same speed and curve as the Hora page's scroll-to-live-item: ease-in-out cubic, 0.9–1.7 s depending on the distance.
+      const ease = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      const durFor = function (dist) { return Math.min(1700, Math.max(900, 700 + dist * 0.5)); };
+      const tAll = performance.now();
+      let from = window.pageYOffset, segStart = tAll, dur = durFor(Math.abs(clampT() - from)), paused = false;
+      const step = function (now) {
+        if (token !== pchSoftToken) { done(); return; }                 // a newer soft scroll took over
+        if (now - tAll > (maxMs || 4000)) { jump(clampT()); done(); return; }
+        const userBusy = touching || now - lastUser < 140;
+        if (userBusy) { paused = true; raf = requestAnimationFrame(step); return; }   // user is scrolling: leave the page alone
+        const to = clampT();
+        if (paused) {                                                    // user let go: carry on from where they left the page
+          paused = false; from = window.pageYOffset; segStart = now; dur = durFor(Math.abs(to - from));
+        }
+        const k = Math.min(1, (now - segStart) / dur);
+        jump(from + (to - from) * ease(k));
+        if (k >= 1) { done(); return; }
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    });
+  }
+  let pchTourReturnY = null;   // where the page was before the tour scrolled it; null = nothing to go back to
+
+  async function pchShowInfoPopup() {
     if (pchInfoShown) return;
     const el = document.getElementById('pch-info-popup');
     const btn = document.getElementById('pch-badle-btn');
     if (!el || !btn || !btn.offsetParent) return;           // Panchang page not showing: skip this launch, nothing counted
     if (document.body.style.overflow === 'hidden') return;  // another popup / the location picker is open
     pchInfoShown = true;
+    const savedY = window.pageYOffset;
     const br = btn.getBoundingClientRect();
-    if (br.top < 0 || br.bottom > window.innerHeight) btn.scrollIntoView({ block: 'center' });   // moved off-screen meanwhile
+    if (br.top < 0 || br.bottom > window.innerHeight) {      // moved off-screen meanwhile: glide the button to the middle first
+      await pchSoftScroll(function () { const r = btn.getBoundingClientRect(); return window.pageYOffset + r.top + r.height / 2 - window.innerHeight / 2; }, 3000);
+      if (!btn.offsetParent || document.body.style.overflow === 'hidden') { pchInfoShown = false; return; }   // page changed / another popup opened meanwhile
+    }
+    pchTourReturnY = Math.abs(window.pageYOffset - savedY) > 4 ? savedY : null;   // remember the user's place only if we moved them
     el.hidden = false;
     el.classList.add('is-tour');
     document.body.style.overflow = 'hidden';
@@ -1516,14 +1700,19 @@
   }
   window.addEventListener('resize', pchTourPlace);
   // OK or Esc: closes the popup only (never asks for GPS). A tap on the blurred area does nothing.
-  window.pchCloseInfoPopup = function () {
+  window.pchCloseInfoPopup = function (stayHere) {
     pchTourCancel();
     const el = document.getElementById('pch-info-popup');
-    if (el && !el.hidden) { el.hidden = true; el.classList.remove('is-tour', 'is-below'); document.body.style.overflow = ''; }
+    if (el && !el.hidden) {
+      el.hidden = true; el.classList.remove('is-tour', 'is-below'); document.body.style.overflow = '';
+      // glide back to where the user was before the tour moved the page (not when the location picker is opening)
+      const y = pchTourReturnY; pchTourReturnY = null;
+      if (y !== null && stayHere !== true) pchSoftScroll(function () { return y; }, 3000);
+    }
   };
   // the highlighted Change button: close the tour, then open the location picker
   window.pchTourChange = function () {
-    window.pchCloseInfoPopup();
+    window.pchCloseInfoPopup(true);
     window.pchOpenLocationSelector();
   };
   document.addEventListener('keydown', function (e) {
@@ -1565,7 +1754,7 @@
     let loc = null, gpsDone = false;
     if (src === 'gps') {
       const g = s.last_successful_gps_coordinates;
-      loc = { lat: g.lat, lon: g.lon, name: LM_GPS_NAME, state: g.state, iana: g.iana, tz: g.tz };
+      loc = { lat: g.lat, lon: g.lon, name: LM_GPS_NAME, place: g.place || '', state: g.state, iana: g.iana, tz: g.tz };
     } else if (src === 'manual') {
       const m = s.last_manual_location;
       loc = { lat: m.lat, lon: m.lon, name: m.name, state: m.state, iana: m.iana, tz: 330 };
@@ -1588,7 +1777,7 @@
     }
     const decision = pchLaunchDecide(granted);                // accounted now, before anything can re-render
     if (loc) {
-      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = loc.name; PCH.state = loc.state || '';
+      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = loc.name; PCH.place = loc.name === LM_GPS_NAME ? (loc.place || '') : loc.name; PCH.state = loc.state || '';
       PCH.iana = loc.iana === PCH_IST ? PCH_IST : '';
       PCH.tzOffsetMin = PCH.iana ? 330 : (loc.tz || 330);     // refined by the sun-times fetch for places outside India
       pchBusy.show('sun', (loc.name === LM_GPS_NAME ? 'वर्तमान GPS स्थान' : loc.name) + ' के लिए पंचांग तैयार हो रहा है');
@@ -1636,7 +1825,7 @@
       const d = await res.json();
       const country = String((d && d.countryCode) || '').trim().toUpperCase();
       if (!country) throw new Error('geocode: no country');
-      return { country: country, state: String((d && d.principalSubdivision) || '').trim() };
+      return { country: country, state: String((d && d.principalSubdivision) || '').trim(), place: String((d && (d.city || d.locality)) || '').trim() };
     } finally { if (to) clearTimeout(to); }
   }
   // Steps 1-4 of a GPS fix: coordinates -> validation -> place identification -> time zone.
@@ -1653,20 +1842,20 @@
     const india = geo.country === 'IN';                        // every Indian location uses IST
     let iana = india ? PCH_IST : '';
     if (!iana) { try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { iana = ''; } }
-    return { lat: lat, lon: lon, name: LM_GPS_NAME, state: geo.state, mode: 'gps', iana: iana, tz: india ? 330 : -new Date().getTimezoneOffset(), country: geo.country };
+    return { lat: lat, lon: lon, name: LM_GPS_NAME, place: geo.place, state: geo.state, mode: 'gps', iana: iana, tz: india ? 330 : -new Date().getTimezoneOffset(), country: geo.country };
   }
 
   // Step 5-8: make the GPS place current, calculate and verify the Panchang loaded, then save the success.
   // On failure the previous place is restored and nothing about GPS success is saved.
   async function pchApplyGpsLocation(loc) {
-    const prev = { lat: PCH.lat, lon: PCH.lon, name: PCH.name, state: PCH.state, tz: PCH.tzOffsetMin, iana: PCH.iana };
-    PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = LM_GPS_NAME; PCH.state = loc.state || '';
+    const prev = { lat: PCH.lat, lon: PCH.lon, name: PCH.name, place: PCH.place, state: PCH.state, tz: PCH.tzOffsetMin, iana: PCH.iana };
+    PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = LM_GPS_NAME; PCH.place = loc.place || ''; PCH.state = loc.state || '';
     PCH.iana = loc.iana === PCH_IST ? PCH_IST : '';
     PCH.tzOffsetMin = loc.tz || 330;
     let ok = false;
     try { ok = await pchRunCalculation(); } catch (e) { ok = false; }
     if (!ok) {
-      PCH.lat = prev.lat; PCH.lon = prev.lon; PCH.name = prev.name; PCH.state = prev.state; PCH.tzOffsetMin = prev.tz; PCH.iana = prev.iana;
+      PCH.lat = prev.lat; PCH.lon = prev.lon; PCH.name = prev.name; PCH.place = prev.place; PCH.state = prev.state; PCH.tzOffsetMin = prev.tz; PCH.iana = prev.iana;
       if (prev.lat !== null) pchRunCalculation();             // put the previous place's Panchang back on screen
       return false;
     }
@@ -1674,7 +1863,7 @@
       gps_location_successfully_used: true,
       current_location_source: 'gps',
       gps_permission_status: 'granted',
-      last_successful_gps_coordinates: { lat: loc.lat, lon: loc.lon, state: loc.state || '', iana: PCH.iana || loc.iana || '', tz: PCH.tzOffsetMin, ts: Date.now() },
+      last_successful_gps_coordinates: { lat: loc.lat, lon: loc.lon, place: loc.place || '', state: loc.state || '', iana: PCH.iana || loc.iana || '', tz: PCH.tzOffsetMin, ts: Date.now() },
       manual_location_launch_counter: 0                       // back on GPS: the periodic reminder stops
     });
     pchGpsRetryStop();                                        // a real fix is on screen: nothing left to retry
@@ -1832,7 +2021,7 @@
     lmBind();
     lmReset();
     const has = PCH.lat !== null, tz = PCH.tzOffsetMin || 330;
-    const loc = has ? { lat: PCH.lat, lon: PCH.lon, name: PCH.name, state: PCH.state || '', mode: PCH.name === LM_GPS_NAME ? 'gps' : 'manual', iana: PCH.iana || '', tz: tz } : null;
+    const loc = has ? { lat: PCH.lat, lon: PCH.lon, name: PCH.name, place: PCH.place || '', state: PCH.state || '', mode: PCH.name === LM_GPS_NAME ? 'gps' : 'manual', iana: PCH.iana || '', tz: tz } : null;
     let date = ymdAtOffset(new Date(), tz), mode = 'now', time = '';
     if (has && PCH.customDateTime) {
       date = ymdAtOffset(PCH.customDateTime, tz);
@@ -2153,7 +2342,7 @@
     pchHideLocationSection();                                // closes the popup and drops the draft
     pchSetStatus('');
     if (locChanged) {
-      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = loc.name; PCH.state = loc.state || '';
+      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = loc.name; PCH.place = loc.name === LM_GPS_NAME ? (loc.place || '') : loc.name; PCH.state = loc.state || '';
       PCH.iana = loc.iana === PCH_IST ? PCH_IST : '';
       PCH.tzOffsetMin = PCH.iana ? 330 : tz;                 // refined by the sun-times fetch that follows
       if (loc.mode === 'manual') pchPersistManual(loc);
@@ -2278,6 +2467,7 @@
     'चैत्र|शुक्ल|13': 'महावीर जयंती',
     'चैत्र|शुक्ल|15': 'हनुमान जयंती (चैत्र पूर्णिमा)',
     'चैत्र|कृष्ण|1': 'होली (धुलंडी / रंगों वाली होली)',
+    'चैत्र|कृष्ण|5': 'रंग पंचमी',
     'चैत्र|कृष्ण|11': 'पापमोचिनी एकादशी',
     'पौष|कृष्ण|11': 'सफला एकादशी',
     'पौष|शुक्ल|11': 'पौष पुत्रदा एकादशी',
@@ -2301,7 +2491,7 @@
     'भाद्रपद|कृष्ण|8': 'श्री कृष्ण जन्माष्टमी',
     'भाद्रपद|कृष्ण|11': 'अजा एकादशी',
     'भाद्रपद|शुक्ल|3': 'हरतालिका तीज',
-    'भाद्रपद|शुक्ल|4': 'विनायक चतुर्थी',
+    'भाद्रपद|शुक्ल|4': 'गणेश चतुर्थी',
     'भाद्रपद|शुक्ल|11': 'परिवर्तिनी एकादशी',
     'भाद्रपद|शुक्ल|15': 'भाद्रपद पूर्णिमा / श्राद्ध पक्ष प्रारंभ (पितृ पक्ष)',
     'आश्विन|शुक्ल|1': 'शारदीय नवरात्रि प्रारंभ',
@@ -2311,7 +2501,6 @@
     'आश्विन|शुक्ल|9': 'महानवमी',
     'आश्विन|शुक्ल|10': 'विजयादशमी (दशहरा)',
     'आश्विन|शुक्ल|11': 'पापांकुशा एकादशी',
-    'आश्विन|शुक्ल|15': 'शरद पूर्णिमा',
     'आश्विन|कृष्ण|11': 'इन्दिरा एकादशी',
     'कार्तिक|कृष्ण|4': 'करवा चौथ',
     'कार्तिक|कृष्ण|11': 'रमा एकादशी',
@@ -2339,7 +2528,6 @@
   // Names that ride along on a masa|paksha|tithi key (same day-picking rule as that key).
   const PCH_VRAT_EXTRA = {
     'कार्तिक|कृष्ण|13': ['धन्वंतरि जयंती', 'यम दीपम'],
-    'कार्तिक|कृष्ण|14': ['काली चौदस'],
     'कार्तिक|कृष्ण|15': ['लक्ष्मी पूजा'],
     'कार्तिक|शुक्ल|1': ['अन्नकूट', 'बलि प्रतिपदा', 'गुजराती नव वर्ष', 'जैन नववर्ष (वीर निर्वाण संवत {VNS})'],
     'कार्तिक|शुक्ल|2': ['यम द्वितीया', 'चित्रगुप्त पूजा'],
@@ -2351,7 +2539,6 @@
     'कार्तिक|शुक्ल|12': ['तुलसी विवाह'],
     'कार्तिक|शुक्ल|14': ['वैकुंठ चतुर्दशी'],
     'कार्तिक|शुक्ल|15': ['गुरु नानक जयंती'],
-    'मार्गशीर्ष|कृष्ण|8': ['कालभैरव जयंती'],
     'मार्गशीर्ष|शुक्ल|5': ['विवाह पंचमी'],
     'मार्गशीर्ष|शुक्ल|6': ['चंपा षष्ठी', 'स्कंद षष्ठी'],
     'मार्गशीर्ष|शुक्ल|11': ['गीता जयंती'],
@@ -2367,7 +2554,9 @@
     'माघ|शुक्ल|8': ['भीष्म अष्टमी'],
     'माघ|शुक्ल|15': ['गुरु रविदास जयंती'],
     'फाल्गुन|कृष्ण|8': ['जानकी जयंती'],
-    'फाल्गुन|शुक्ल|8': ['अन्नपूर्णा अष्टमी'],
+    'फाल्गुन|शुक्ल|2': ['फुलेरा दूज'],
+    'फाल्गुन|शुक्ल|8': ['अन्नपूर्णा अष्टमी', 'होलाष्टक प्रारंभ'],
+    'फाल्गुन|शुक्ल|12': ['नृसिंह द्वादशी'],
     'फाल्गुन|शुक्ल|11': ['रंगभरी एकादशी'],
     'फाल्गुन|शुक्ल|15': ['लक्ष्मी जयंती'],
     'चैत्र|शुक्ल|1': ['उगादी', 'हिंदू नववर्ष (विक्रम संवत {SAMVAT})'],
@@ -2398,14 +2587,15 @@
     'भाद्रपद|शुक्ल|8': ['राधा अष्टमी', 'महालक्ष्मी व्रत प्रारंभ'],
     'भाद्रपद|शुक्ल|12': ['वामन जयंती'],
     'भाद्रपद|शुक्ल|14': ['अनंत चतुर्दशी', 'गणेश विसर्जन'],
-    'आश्विन|कृष्ण|1': ['पितृ पक्ष प्रारंभ (श्राद्ध प्रारंभ)'],
+    'आश्विन|कृष्ण|1': ['प्रतिपदा श्राद्ध'],
     'आश्विन|कृष्ण|8': ['जीवित्पुत्रिका व्रत (जितिया)'],
-    'आश्विन|कृष्ण|15': ['सर्व पितृ अमावस्या', 'महालया अमावस्या'],
     'आश्विन|शुक्ल|1': ['घटस्थापना'],
     'आश्विन|शुक्ल|5': ['उपांग ललिता व्रत'],
-    'आश्विन|शुक्ल|8': ['सरस्वती पूजा'],
-    'आश्विन|शुक्ल|9': ['शारदीय नवरात्रि पारण'],
-    'आश्विन|शुक्ल|15': ['कोजागरी पूजा', 'वाल्मीकि जयंती']
+    'आश्विन|शुक्ल|10': ['शारदीय नवरात्रि पारण'],
+    'आश्विन|शुक्ल|15': ['वाल्मीकि जयंती'],
+    'चैत्र|शुक्ल|6': ['यमुना छठ'],
+    'ज्येष्ठ|शुक्ल|9': ['महेश नवमी'],
+    'कार्तिक|शुक्ल|10': ['कंस वध']
   };
   // Sankashti Chaturthi has a different name in each (purnimanta) month.
   const PCH_SANKASHTI = {
@@ -2419,15 +2609,70 @@
   // month is its own cluster) and Maha Shivratri (the Phalguna one, key 'फाल्गुन|कृष्ण|14' in VRAT_TYOHAR_MAP).
   const PCH_ID_MASIK_SHIVRATRI = 'MASIK_SHIVRATRI', PCH_ID_MAHA_SHIVRATRI = 'MAHA_SHIVRATRI';
   const PCH_SHIVRATRI_NAME = { MAHA_SHIVRATRI: 'महाशिवरात्रि', MASIK_SHIVRATRI: 'मासिक शिवरात्रि' };
-  const PCH_VRAT_SEP = [
-    { id: 'अहोई', test: s => s.masa === 'कार्तिक' && s.pakshaShort === 'कृष्ण' && s.tithiNum === 8, label: 'अहोई अष्टमी', rule: 'pradosh', pri: 0 },
-    { id: 'गोवत्स', test: s => s.masa === 'कार्तिक' && s.pakshaShort === 'कृष्ण' && s.tithiNum === 12, label: 'गोवत्स द्वादशी', rule: 'pradosh', pri: 1 },
-    { id: 'परशुराम', test: s => s.masa === 'वैशाख' && s.pakshaShort === 'शुक्ल' && s.tithiNum === 3, label: 'परशुराम जयंती', rule: 'pradosh', pri: 0 },
-    { id: 'नृसिंह', test: s => s.masa === 'वैशाख' && s.pakshaShort === 'शुक्ल' && s.tithiNum === 14, label: 'नृसिंह जयंती', rule: 'pradosh', pri: 0 },
-    { id: 'कालाष्टमी', test: s => s.pakshaShort === 'कृष्ण' && s.tithiNum === 8, label: 'कालाष्टमी', rule: 'nishita', pri: 2 },
-    { id: PCH_ID_MASIK_SHIVRATRI, test: s => s.pakshaShort === 'कृष्ण' && s.tithiNum === 14, label: 'मासिक शिवरात्रि', rule: 'nishita', pri: 2 },
-    { id: 'मासिक-दुर्गाष्टमी', test: s => s.pakshaShort === 'शुक्ल' && s.tithiNum === 8, label: 'मासिक दुर्गाष्टमी', rule: 'udaya', pri: 2 }
+  /* ══════════════════════════════════════════════════════════════════════════
+     PCH_FESTIVAL_RULES — festival-wise calculation rules (single source of truth)
+     Every festival whose date is NOT simply "tithi at sunrise" is declared here once; the day-picking
+     tables below (PCH_VRAT_SEP, PCH_VRAT_RULE_BY_KEY, PCH_VRAT_LATE_TIE) are DERIVED from it, so a rule
+     changes in one place and applies to every year and every location (no dates are stored anywhere).
+     Fields
+       name      – festival name (shown)              masa / paksha / tithi – required lunar month ('*' = every month), paksha, tithi 1–15
+       basis     – which part of the day decides the date:
+                   udaya (tithi at sunrise; kshaya/vriddhi → the day that holds it, tie → earlier day)
+                   purvahna (first 2/5 of daylight) · madhyahna (40–60 %) · aparahna (60–80 %)
+                   pradosh (sunset + 2h24m) · nishita (midnight ±24 min) · moonrise (tithi at moonrise)
+                   arunodaya (96 min before sunrise)
+       kaal      – the same kaal in words              vyapti – tithi-vyapti condition used          nakshatra / yogaKarana – required nakshatra / yoga / karana (null = none)
+       dosha     – restriction that only moves the PUJA TIME (never the base date): Bhadra, Dashami-vedha …
+       special   – festival-specific rule            select – how the day is chosen when the tithi touches two days
+       puja      – puja-muhurat logic                parana – parana logic (Ekadashi)
+       lateTie   – on an exact tie take the LATER day (Diwali family)   pri – list ordering (0 festival … 2 monthly minor vrat)
+     Unknown / disputed rule → leave the festival on 'udaya' and mention it in the audit report
+     ("Manual Verification Required"); never guess a rule.
+     ══════════════════════════════════════════════════════════════════════════ */
+  const PCH_R = function (o) { return Object.assign({ nakshatra: null, yogaKarana: null, dosha: null, special: null, parana: null, lateTie: false, firstTouch: false, sep: false, generic: false, pri: 1 }, o); };
+  const PCH_FESTIVAL_RULES = [
+    // ── key-based: the festival owns its masa|paksha|tithi ──────────────────────────────────────────
+    PCH_R({ id: 'DHANTERAS', name: 'धनतेरस', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 13, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'त्रयोदशी प्रदोष में', select: 'अधिक प्रदोष-व्याप्ति; बराबरी पर बाद का दिन', puja: 'प्रदोष ∩ तिथि', lateTie: true }),
+    PCH_R({ id: 'NARAK_CHATURDASHI', name: 'नरक चतुर्दशी (छोटी दीपावली)', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 14, basis: 'arunodaya', kaal: 'अरुणोदय (सूर्योदय से 96 मिनट पहले)', vyapti: 'चतुर्दशी अरुणोदय पर (अभ्यंग स्नान)', special: 'चतुर्दशी अरुणोदय पर और अमावस्या सायं हो तो नरक चतुर्दशी व लक्ष्मी पूजा एक ही दिन', select: 'अरुणोदय-व्याप्ति; बराबरी पर बाद का दिन', puja: 'अरुणोदय → सूर्योदय ∩ तिथि', lateTie: true }),
+    PCH_R({ id: 'DIWALI', name: 'दीपावली (अमावस्या)', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 15, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'अमावस्या प्रदोष में', select: 'अधिक प्रदोष-व्याप्ति; बराबरी पर बाद का दिन', puja: 'प्रदोष ∩ तिथि', lateTie: true }),
+    PCH_R({ id: 'HOLIKA', name: 'होलिका दहन', masa: 'फाल्गुन', paksha: 'शुक्ल', tithi: 15, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'पूर्णिमा प्रदोष में', dosha: 'भद्रा — दहन भद्रा-मुख में नहीं', special: 'भद्रा पूँछ / भद्रा समाप्ति के बाद दहन; आधार तिथि भद्रा से नहीं बदलती', select: 'अधिक प्रदोष-व्याप्ति', puja: 'pchHolikaBhadraShift' }),
+    PCH_R({ id: 'JANMASHTAMI', name: 'श्री कृष्ण जन्माष्टमी', masa: 'भाद्रपद', paksha: 'कृष्ण', tithi: 8, basis: 'nishita', kaal: 'निशीथ काल', vyapti: 'अष्टमी मध्यरात्रि में', special: 'वैष्णव जन्माष्टमी: जिस दिन सूर्योदय पर अष्टमी हो', select: 'अधिक निशीथ-व्याप्ति', puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: 'MAHASHIVRATRI', name: 'महाशिवरात्रि', masa: 'फाल्गुन', paksha: 'कृष्ण', tithi: 14, basis: 'nishita', kaal: 'निशीथ काल', vyapti: 'चतुर्दशी मध्यरात्रि में', select: 'अधिक निशीथ-व्याप्ति', puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: 'KARVA_CHAUTH', name: 'करवा चौथ', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 4, basis: 'moonrise', kaal: 'चंद्रोदय', vyapti: 'चतुर्थी चंद्रोदय पर', select: 'चंद्रोदय पर तिथि वाला दिन', puja: 'चंद्रोदय क्षण' }),
+    PCH_R({ id: 'RAM_NAVAMI', name: 'राम नवमी', masa: 'चैत्र', paksha: 'शुक्ल', tithi: 9, basis: 'madhyahna', kaal: 'मध्याह्न काल', vyapti: 'नवमी मध्याह्न में', select: 'अधिक मध्याह्न-व्याप्ति', puja: 'मध्याह्न ∩ तिथि' }),
+    PCH_R({ id: 'RANG_PANCHAMI', name: 'रंग पंचमी', masa: 'चैत्र', paksha: 'कृष्ण', tithi: 5, basis: 'madhyahna', kaal: 'मध्याह्न काल', vyapti: 'पंचमी मध्याह्न में', select: 'अधिक मध्याह्न-व्याप्ति', puja: 'मध्याह्न ∩ तिथि' }),
+    PCH_R({ id: 'AKSHAYA_TRITIYA', name: 'अक्षय तृतीया', masa: 'वैशाख', paksha: 'शुक्ल', tithi: 3, basis: 'purvahna', kaal: 'पूर्वाह्न काल (सूर्योदय → दोपहर)', vyapti: 'तृतीया पूर्वाह्न (दिन के पहले 2/5) में', special: 'तृतीया पहले दिन के पूर्वाह्न में हो तो पहला दिन, अन्यथा जिस दिन पूर्वाह्न में मिले', select: 'पूर्वाह्न में तिथि वाला पहला दिन', puja: 'सूर्योदय → मध्याह्न ∩ तिथि', firstTouch: true }),
+    PCH_R({ id: 'GANESH_CHATURTHI', name: 'गणेश चतुर्थी', masa: 'भाद्रपद', paksha: 'शुक्ल', tithi: 4, basis: 'madhyahna', kaal: 'मध्याह्न काल', vyapti: 'चतुर्थी मध्याह्न में', special: 'मध्याह्न गणेश पूजा; चंद्र-दर्शन निषेध', select: 'अधिक मध्याह्न-व्याप्ति', puja: 'मध्याह्न ∩ तिथि' }),
+    PCH_R({ id: 'VIJAYADASHAMI', name: 'विजयादशमी (दशहरा)', masa: 'आश्विन', paksha: 'शुक्ल', tithi: 10, basis: 'aparahna', kaal: 'अपराह्न काल', vyapti: 'दशमी अपराह्न में', select: 'अधिक अपराह्न-व्याप्ति', puja: 'अपराह्न ∩ तिथि' }),
+    PCH_R({ id: 'RAKSHA_BANDHAN', name: 'रक्षाबंधन', masa: 'श्रावण', paksha: 'शुक्ल', tithi: 15, basis: 'udaya', kaal: 'अपराह्न (भद्रा रहित)', vyapti: 'पूर्णिमा सूर्योदय/अपराह्न पर', dosha: 'भद्रा (विष्टि करण) — राखी भद्रा में नहीं बाँधी जाती', special: 'भद्रा केवल राखी का समय बदलती है; आधार तिथि नहीं', select: 'सूर्योदय पर पूर्णिमा', puja: 'पूर्णिमा ∩ दिन − भद्रा; भद्रा पूरे दिन हो तो भद्रा के बाद प्रदोष' }),
+    // ── separate entries: observances judged by a different kaal than the tithi's own day-pick, or monthly ──
+    PCH_R({ id: 'अहोई', sep: true, name: 'अहोई अष्टमी', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 8, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'अष्टमी प्रदोष में', pri: 0, puja: 'प्रदोष ∩ तिथि' }),
+    PCH_R({ id: 'गोवत्स', sep: true, name: 'गोवत्स द्वादशी', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 12, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'द्वादशी प्रदोष में', pri: 1, puja: 'प्रदोष ∩ तिथि' }),
+    PCH_R({ id: 'परशुराम', sep: true, name: 'परशुराम जयंती', masa: 'वैशाख', paksha: 'शुक्ल', tithi: 3, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'तृतीया प्रदोष में', pri: 0, puja: 'प्रदोष ∩ तिथि' }),
+    PCH_R({ id: 'नृसिंह', sep: true, name: 'नृसिंह जयंती', masa: 'वैशाख', paksha: 'शुक्ल', tithi: 14, basis: 'pradosh', kaal: 'प्रदोष काल (सायंकाल)', vyapti: 'चतुर्दशी प्रदोष/सायं में', pri: 0, puja: 'प्रदोष ∩ तिथि' }),
+    PCH_R({ id: 'कालाष्टमी', sep: true, name: 'कालाष्टमी', masa: '*', paksha: 'कृष्ण', tithi: 8, basis: 'nishita', kaal: 'निशीथ काल', vyapti: 'अष्टमी मध्यरात्रि में', pri: 2, puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: PCH_ID_MASIK_SHIVRATRI, sep: true, name: 'मासिक शिवरात्रि', masa: '*', paksha: 'कृष्ण', tithi: 14, basis: 'nishita', kaal: 'निशीथ काल', vyapti: 'चतुर्दशी मध्यरात्रि में', pri: 2, puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: 'मासिक-दुर्गाष्टमी', sep: true, name: 'मासिक दुर्गाष्टमी', masa: '*', paksha: 'शुक्ल', tithi: 8, basis: 'udaya', kaal: 'सूर्योदय', vyapti: 'अष्टमी सूर्योदय पर', pri: 2 }),
+    PCH_R({ id: 'काली-चौदस', sep: true, name: 'काली चौदस', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 14, basis: 'nishita', kaal: 'महा-निशीथ काल', vyapti: 'चतुर्दशी मध्यरात्रि में', special: 'नरक चतुर्दशी / रूप चौदस से अलग; हनुमान पूजा इसी रात', select: 'अधिक निशीथ-व्याप्ति', pri: 1, puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: 'कालभैरव', sep: true, name: 'कालभैरव जयंती', masa: 'मार्गशीर्ष', paksha: 'कृष्ण', tithi: 8, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'अष्टमी प्रदोष में', select: 'दोनों दिन प्रदोष में अष्टमी हो तो पहला दिन', pri: 0, puja: 'प्रदोष ∩ तिथि', firstTouch: true }),
+    PCH_R({ id: 'शरद-कोजागरी', sep: true, name: 'शरद पूर्णिमा, कोजागरी पूजा', masa: 'आश्विन', paksha: 'शुक्ल', tithi: 15, basis: 'nishita', kaal: 'निशीथ काल (रात्रि)', vyapti: 'पूर्णिमा मध्यरात्रि में (कोजागर व्रत / खीर चाँदनी में)', special: 'वाल्मीकि जयंती / आश्विन पूर्णिमा (स्नान-दान) अलग — सूर्योदय आधारित, इसलिए अगले दिन भी हो सकती है', select: 'अधिक निशीथ-व्याप्ति', pri: 0, puja: 'निशीथ ±24 मिनट' }),
+    PCH_R({ id: 'सर्वपितृ', sep: true, name: 'सर्व पितृ अमावस्या, महालया अमावस्या', masa: 'आश्विन', paksha: 'कृष्ण', tithi: 15, basis: 'aparahna', kaal: 'अपराह्न काल (श्राद्ध)', vyapti: 'अमावस्या अपराह्न में', special: 'श्राद्ध: कुतुप / रौहिण मुहूर्त → अपराह्न', select: 'अधिक अपराह्न-व्याप्ति', pri: 0, puja: 'अपराह्न ∩ तिथि' }),
+    PCH_R({ id: 'दर्श', sep: true, name: 'दर्श अमावस्या', masa: '*', paksha: 'कृष्ण', tithi: 15, basis: 'aparahna', kaal: 'अपराह्न काल (पितृ तर्पण)', vyapti: 'अमावस्या अपराह्न में', special: 'सूर्योदय-अमावस्या (स्नान/दान) से अलग दिन हो सकता है; दीपावली-अमावस्या अलग नियम से', select: 'अधिक अपराह्न-व्याप्ति', pri: 2, puja: 'अपराह्न ∩ तिथि', exclude: function (st) { return !!VRAT_TYOHAR_MAP[st.masa + '|कृष्ण|15']; } }),
+    // ── generic rule records (parameters used by the engine; not day-pickers) ─────────────────────────
+    PCH_R({ id: 'EKADASHI', generic: true, name: 'एकादशी (सभी)', masa: '*', paksha: '*', tithi: 11, basis: 'udaya', kaal: 'सूर्योदय', vyapti: 'एकादशी सूर्योदय पर (स्मार्त: दोनों दिन हो तो पहला दिन)',
+      dosha: 'दशमी वेध — अरुणोदय (सूर्योदय से 96 मिनट पहले) पर दशमी हो तो केवल सूचना; आधार तिथि नहीं बदलती',
+      parana: 'अगले दिन सूर्योदय के बाद, द्वादशी में, हरि वासर (द्वादशी का पहला चौथाई) समाप्त होने पर; प्रातःकाल (दिन का पहला 1/5) में, न मिले तो मध्याह्न से पहले',
+      params: { arunodayaMin: 96, hariVasaraFrac: 0.25, pratahFrac: 0.2, madhyahnaFrac: 0.4 } }),
+    PCH_R({ id: 'PRADOSH_VRAT', generic: true, name: 'प्रदोष व्रत', masa: '*', paksha: '*', tithi: 13, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'त्रयोदशी प्रदोष में', puja: 'प्रदोष ∩ तिथि' }),
+    PCH_R({ id: 'SANKASHTI', generic: true, name: 'संकष्टी चतुर्थी', masa: '*', paksha: 'कृष्ण', tithi: 4, basis: 'moonrise', kaal: 'चंद्रोदय', vyapti: 'चतुर्थी चंद्रोदय पर', puja: 'चंद्रोदय क्षण' }),
+    PCH_R({ id: 'VINAYAKA', generic: true, name: 'विनायक चतुर्थी', masa: '*', paksha: 'शुक्ल', tithi: 4, basis: 'madhyahna', kaal: 'मध्याह्न काल', vyapti: 'चतुर्थी मध्याह्न में', puja: 'मध्याह्न ∩ तिथि' }),
+    PCH_R({ id: 'SARASWATI_AVAHAN', generic: true, name: 'सरस्वती आवाहन (मूल नक्षत्र)', masa: 'आश्विन', paksha: 'शुक्ल', tithi: 0, basis: 'aparahna', kaal: 'अपराह्न काल', vyapti: 'आश्विन शुक्ल प्रतिपदा–दशमी में, अपराह्न पर मूल नक्षत्र', nakshatra: 'मूल', special: 'नक्षत्र-आधारित: आवाहन मूल, पूजा पूर्वाषाढ़ा (अगला दिन)', select: 'अपराह्न पर नक्षत्र वाला पहला दिन', puja: 'नक्षत्र का आरंभ–अंत' })
   ];
+  const PCH_VRAT_SEP = PCH_FESTIVAL_RULES.filter(function (r) { return r.sep; }).map(function (r) {
+    return { id: r.id, label: r.name, rule: r.basis, pri: r.pri,
+      test: function (st) { return (r.masa === '*' || st.masa === r.masa) && st.pakshaShort === r.paksha && st.tithiNum === r.tithi && (!r.exclude || !r.exclude(st)); } };
+  });
+  const PCH_EKADASHI_RULE = PCH_FESTIVAL_RULES.filter(function (r) { return r.id === 'EKADASHI'; })[0];
   const PCH_VRAT_RULE_DYN = {};            // pseudo-key -> rule (filled as SEP entries register)
   const PCH_PRADOSH_WD = ['रवि', 'सोम', 'भौम', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
   const PCH_SANKRANTI = [
@@ -2443,10 +2688,30 @@
   // Eclipses: instant of greatest eclipse (UTC). The civil date shown is that instant in the user's own
   // time zone. Whether it is visible from a given place is not worked out here.
   const PCH_ECLIPSES = [
-    ['2027-02-06T16:00:00Z', 'सूर्य ग्रहण (कंकणाकृति)'], ['2027-02-20T22:13:00Z', 'चंद्र ग्रहण (उपच्छाया)'],
-    ['2027-07-18T16:03:00Z', 'चंद्र ग्रहण (उपच्छाया)'], ['2027-08-02T10:07:00Z', 'सूर्य ग्रहण (पूर्ण)'],
+    // Solar rows carry a 3rd item: rough geographic zone [lonW, lonE, latS, latN] where at least a partial eclipse is seen
+    // (NASA maps: 6 Feb 2027 – S. America / S. Atlantic / W & S Africa / Antarctica; 2 Aug 2027 – Europe, Africa, Middle East; India is outside).
+    // Lunar rows are checked live: the Moon must be above the horizon at the viewer's place during the eclipse.
+    ['2027-02-06T16:00:00Z', 'सूर्य ग्रहण (कंकणाकृति)', [-90, 45, -90, 15]], ['2027-02-20T23:13:00Z', 'चंद्र ग्रहण (उपच्छाया)'],
+    ['2027-07-18T16:03:00Z', 'चंद्र ग्रहण (उपच्छाया)'], ['2027-08-02T10:07:00Z', 'सूर्य ग्रहण (पूर्ण)', [-30, 65, -35, 70]],
     ['2027-08-17T07:14:00Z', 'चंद्र ग्रहण (उपच्छाया)']
   ];
+  // true / false: is this eclipse visible from the selected location (PCH)? null when no location is set.
+  function pchEclipseVisibleHere(ec, t, tz) {
+    if (!PCH || PCH.lat == null || PCH.lon == null) return null;
+    if (ec[1].indexOf('सूर्य') === 0) {
+      const z = ec[2];
+      if (!z) return null;
+      const lon = ((PCH.lon + 180) % 360 + 360) % 360 - 180;
+      if (lon < z[0] || lon > z[1] || PCH.lat < z[2] || PCH.lat > z[3]) return false;
+      const l = new Date(t.getTime() + tz * 60000);                       // the Sun must be up at the time of greatest eclipse
+      const sr = pchApproxSunriseSetMin(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), tz);
+      const min = l.getUTCHours() * 60 + l.getUTCMinutes();
+      return min >= sr.rise && min <= sr.set;
+    }
+    const j0 = julianDay(t);
+    for (let k = -8; k <= 8; k++) if (moonAltitude(j0 + k * 15 / 1440, PCH.lat, PCH.lon) > 0) return true;   // ±2 h around greatest
+    return false;
+  }
 
   // Returns { sun, moon, tithi, masa, pakshaShort, tithiNum } for a given JD
   function pchPanchangSnapshotAt(jd) {
@@ -2455,7 +2720,7 @@
     const masa = getPurnimantMasa(jd, tithi.index);
     const pakshaShort = tithi.paksha.replace(' पक्ष', '');
     const tithiNum = (tithi.index % 15) + 1; // 1-15 within the paksha
-    return { sun, moon, tithi, masa, pakshaShort, tithiNum };
+    return { sun, moon, tithi, masa, pakshaShort, tithiNum, jd };
   }
 
   // Comma-separated names for a masa|paksha|tithi key (festival first, then extras, then the generic
@@ -2468,7 +2733,7 @@
     (PCH_VRAT_EXTRA[key] || []).forEach(function (x) { out.push(x); });
     if (tithiNum === 11 && !base) out.push('एकादशी (गयारस) व्रत');
     if (tithiNum === 15 && pakshaShort === 'शुक्ल' && !base) out.push(masa + ' पूर्णिमा');
-    if (tithiNum === 15 && pakshaShort === 'कृष्ण' && !base) { out.push(masa + ' अमावस्या'); out.push('दर्श अमावस्या'); }
+    if (tithiNum === 15 && pakshaShort === 'कृष्ण' && !base) { out.push(masa + ' अमावस्या'); }
     if (tithiNum === 13) out.push('प्रदोष व्रत');                       // weekday name added once the date is known
     if (tithiNum === 4 && pakshaShort === 'कृष्ण') out.push((PCH_SANKASHTI[masa] ? PCH_SANKASHTI[masa] + ' ' : '') + 'संकष्टी चतुर्थी');
     if (tithiNum === 4 && pakshaShort === 'शुक्ल' && masa !== 'भाद्रपद' && masa !== 'माघ') out.push('विनायक चतुर्थी');   // monthly; Bhadrapada & Magha have their own festival names
@@ -2552,28 +2817,21 @@
        pradosh   – tithi during Pradosh (sunset → +2h24m): Dhanteras, Choti
                    Diwali, Diwali (Lakshmi Pujan), Pradosh Vrat
        nishita   – tithi at midnight: Janmashtami, Mahashivratri
-       moonrise  – tithi at moonrise: Karva Chauth, Sankashti Chaturthi
-       madhyahna – tithi at midday: Ram Navami, Ganesh/Vinayaka Chaturthi,
-                   Akshaya Tritiya
-       aparahna  – tithi in the afternoon: Vijayadashami (Dussehra)
      Holika Dahan is a Pradosh festival with an extra Bhadra check (see
      pchHolikaBhadraShift); Holi (Dhulandi) is simply the day after Dahan. */
-  const PCH_VRAT_RULE_BY_KEY = {
-    'कार्तिक|कृष्ण|13': 'pradosh',     // धनतेरस
-    'कार्तिक|कृष्ण|14': 'pradosh',     // नरक चतुर्दशी (छोटी दीपावली)
-    'कार्तिक|कृष्ण|15': 'pradosh',     // दीपावली
-    'फाल्गुन|शुक्ल|15': 'pradosh',     // होलिका दहन (+ भद्रा जाँच)
-    'भाद्रपद|कृष्ण|8': 'nishita',      // जन्माष्टमी
-    'फाल्गुन|कृष्ण|14': 'nishita',     // महाशिवरात्रि
-    'कार्तिक|कृष्ण|4': 'moonrise',     // करवा चौथ
-    'चैत्र|शुक्ल|9': 'madhyahna',      // राम नवमी
-    'वैशाख|शुक्ल|3': 'madhyahna',      // अक्षय तृतीया
-    'भाद्रपद|शुक्ल|4': 'madhyahna',    // गणेश चतुर्थी
-    'आश्विन|शुक्ल|10': 'aparahna'      // विजयादशमी
-  };
+  const PCH_VRAT_RULE_BY_KEY = {};          // masa|paksha|tithi -> basis (derived from PCH_FESTIVAL_RULES)
   // If the tithi covers the observance window on two consecutive days, the later
   // day is taken for these (Diwali family); everything else takes the earlier day.
-  const PCH_VRAT_LATE_TIE = { 'कार्तिक|कृष्ण|13': 1, 'कार्तिक|कृष्ण|14': 1, 'कार्तिक|कृष्ण|15': 1 };
+  const PCH_VRAT_LATE_TIE = {};
+  // 'first touch': if the tithi touches the rule's kaal on two days, the FIRST day wins (not the one with more coverage)
+  const PCH_VRAT_FIRST_TOUCH = {};
+  PCH_FESTIVAL_RULES.forEach(function (r) {
+    if (r.firstTouch) PCH_VRAT_FIRST_TOUCH[r.sep ? r.id : r.masa + '|' + r.paksha + '|' + r.tithi] = 1;
+    if (r.sep || r.generic || r.masa === '*') return;
+    const k = r.masa + '|' + r.paksha + '|' + r.tithi;
+    PCH_VRAT_RULE_BY_KEY[k] = r.basis;
+    if (r.lateTie) PCH_VRAT_LATE_TIE[k] = 1;
+  });
 
   function pchVratRuleFor(key, pakshaShort, tithiNum) {
     if (PCH_VRAT_RULE_DYN[key]) return PCH_VRAT_RULE_DYN[key];
@@ -2614,12 +2872,12 @@
   //   • Bhadra runs past midnight but its Punchha
   //     (65–75 % of the Bhadra span) falls between
   //     sunset and midnight                            → D (lit in Bhadra Punchha)
-  //   • otherwise (Bhadra blocks the whole first night) → next day's Pradosh, even if
-  //     Purnima has just ended by then (e.g. 2023, 2026).
+  //   • otherwise (Bhadra blocks the whole first night, Punchha only after midnight) → still D, in Pradosh
+  //     (Bhadra Mukha avoided) — Dahan is never pushed to a day without Purnima at Pradosh (2026, 2027).
   // Also returns the Dahan time window { kind, start, end } (JD):
   //   no Bhadra → Pradosh (caller clips it to Purnima); after Bhadra → Bhadra end to
   //   midnight (to Pradosh end if Bhadra ends inside Pradosh); Punchha → the Punchha
-  //   span inside sunset–midnight; next evening → that day's Pradosh.
+  //   span inside sunset–midnight; Punchha unavailable → this evening's Pradosh (clipped to Purnima).
   function pchHolikaBhadraShift(y, m, D, tz) {
     const sr = pchApproxSunriseSetMin(y, m, D, tz), sn = pchApproxSunriseSetMin(y, m, D + 1, tz);
     const jdAt = function (min) { return julianDay(new Date(Date.UTC(y, m, D) + (min - tz) * 60000)); };
@@ -2638,9 +2896,11 @@
     if (punchhaEnd > pStart && punchhaStart < midnight) {
       return { shift: 0, win: { kind: KIND + ' (भद्रा पुच्छ)', start: Math.max(punchhaStart, pStart), end: Math.min(punchhaEnd, midnight) } };
     }
-    const next = pchApproxSunriseSetMin(y, m, D + 1, tz);
-    const jdNext = function (min) { return julianDay(new Date(Date.UTC(y, m, D + 1) + (min - tz) * 60000)); };
-    return { shift: 1, win: { kind: KIND, start: jdNext(next.set), end: jdNext(next.set + 144) } };
+    // Bhadra covers the whole Pradosh, runs past midnight and its Punchha is not available before midnight.
+    // Classical fallback (Drik / Dharmasindhu): do NOT postpone to a day on which Purnima is absent at Pradosh —
+    // light the fire in this evening's Pradosh while Purnima lasts, keeping clear of Bhadra Mukha (which comes
+    // only after midnight here). Caller clips the window to Purnima.
+    return { shift: 0, clip: true, win: { kind: KIND + ' (प्रदोष, भद्रा मुख से बचें)', start: pStart, end: pEnd } };
   }
 
   // Start/end JD of the tithi that is running at jd (30-min walk, then bisection).
@@ -2656,6 +2916,66 @@
     a = jd;
     for (let i = 0; i < 60; i++) { const n = a + step; if (tithiIndexAt(n) !== idx) { end = edge(a, n); break; } a = n; }
     return { start: start, end: end };
+  }
+  // Same for the nakshatra running at a JD (≤ ~27 h long).
+  function pchNakshatraSpanAround(jd) {
+    const idx = nakshatraIndexAt(jd), step = 30 / 1440;
+    const edge = function (inJD, outJD) {
+      let lo = inJD, hi = outJD;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (nakshatraIndexAt(mid) === idx) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    };
+    let start = jd - 1, end = jd + 1, a = jd;
+    for (let i = 0; i < 90; i++) { const n = a - step; if (nakshatraIndexAt(n) !== idx) { start = edge(a, n); break; } a = n; }
+    a = jd;
+    for (let i = 0; i < 90; i++) { const n = a + step; if (nakshatraIndexAt(n) !== idx) { end = edge(a, n); break; } a = n; }
+    return { start: start, end: end };
+  }
+
+  // Raksha Bandhan thread-tying window for the observance day: Purnima ∩ daylight, minus every Bhadra
+  // (Vishti-karana) run. Bhadra only trims the TIME, never the day. Longest Bhadra-free stretch is shown;
+  // if Bhadra covers all of the day's Purnima, the Pradosh after Bhadra is used. null → caller falls back to the tithi span.
+  function pchRakhiWindow(span, riseJD, setJD, pradoshEndJD) {
+    const t0 = Math.max(span.start, riseJD), t1 = Math.min(span.end, setJD);
+    const runs = t1 > t0 ? pchVishtiRunsBetween(t0, t1).sort(function (a, b) { return a.start - b.start; }) : [];
+    const free = []; let cur = t0;
+    runs.forEach(function (r) { if (r.start > cur) free.push([cur, Math.min(r.start, t1)]); cur = Math.max(cur, r.end); });
+    if (t1 > t0 && cur < t1) free.push([cur, t1]);
+    const ok = free.filter(function (f) { return f[1] - f[0] > 10 / 1440; });
+    if (ok.length) {
+      let best = ok[0]; ok.forEach(function (f) { if (f[1] - f[0] >= best[1] - best[0]) best = f; });
+      return { kind: runs.length ? 'राखी बाँधने का समय (भद्रा रहित)' : 'राखी बाँधने का समय', start: best[0], end: best[1] };
+    }
+    const bhEnd = runs.length ? runs[runs.length - 1].end : setJD;
+    const p0 = Math.max(setJD, bhEnd), p1 = Math.min(span.end, pradoshEndJD);
+    return p1 > p0 ? { kind: 'राखी (भद्रा के बाद प्रदोष)', start: p0, end: p1 } : null;
+  }
+
+  // Ekadashi extras for an observance on civil day `civil`: (1) Dashami-vedha note when Dashami still runs at
+  // Arunodaya (information only — the date is NOT moved by a dosha); (2) Parana window: after sunrise of the first
+  // day following Ekadashi's end, inside Dwadashi, once Hari Vasara (first quarter of Dwadashi) is over, in Pratahkal
+  // (else before Madhyahna). Pure panchang arithmetic for the chosen location — no dates stored.
+  function pchAddEkadashiWindows(e, name, ref, civil, tz) {
+    const P = (PCH_EKADASHI_RULE && PCH_EKADASHI_RULE.params) || { arunodayaMin: 96, hariVasaraFrac: 0.25, pratahFrac: 0.2, madhyahnaFrac: 0.4 };
+    const y = civil.getUTCFullYear(), m = civil.getUTCMonth(), d = civil.getUTCDate();
+    const jdAt = function (off, min) { return julianDay(new Date(Date.UTC(y, m, d + off) + (min - tz) * 60000)); };
+    const sr0 = pchApproxSunriseSetMin(y, m, d, tz);
+    const arun = jdAt(0, sr0.rise - P.arunodayaMin), rise0 = jdAt(0, sr0.rise);
+    const di = tithiIndexAt(arun);
+    if (tithiIndexAt(rise0) % 15 === 10 && (di === 9 || di === 24)) {
+      e.windows.push({ name: name, kind: 'दशमी वेध (अरुणोदय पर दशमी — स्थानीय पंचांग से मिलान करें)', start: toDate(arun), end: toDate(rise0) });
+    }
+    const sp = pchTithiSpanAround(ref);
+    let off = 1; const sr1 = pchApproxSunriseSetMin(y, m, d + 1, tz);
+    if (sp.end > jdAt(1, sr1.rise)) off = 2;                              // Ekadashi still running at next sunrise → parana the day after
+    const srK = pchApproxSunriseSetMin(y, m, d + off, tz), riseK = jdAt(off, srK.rise), dayK = (srK.set - srK.rise) / 1440;
+    const dw = pchTithiSpanAround(sp.end + 1 / 1440);                    // the Dwadashi that follows
+    const hv = dw.start + (dw.end - dw.start) * P.hariVasaraFrac;       // Hari Vasara ends
+    let start = Math.max(riseK, hv), kind = 'पारण समय (अगले दिन)';
+    let end = Math.min(dw.end, riseK + dayK * (start <= riseK + dayK * P.pratahFrac ? P.pratahFrac : P.madhyahnaFrac));
+    if (dw.end <= riseK) { kind = 'पारण (द्वादशी सूर्योदय से पहले समाप्त — स्थानीय पंचांग देखें)'; start = riseK; end = riseK + dayK * P.pratahFrac; }
+    else if (end <= start) return;
+    e.windows.push({ name: name, kind: kind, start: toDate(start), end: toDate(end) });
   }
 
   // The time window that matters for a picked festival, by its rule:
@@ -2675,8 +2995,12 @@
       return en > st ? { kind: kind, start: st, end: en } : null;
     };
     let w = null;
+    if (h.key === 'श्रावण|शुक्ल|15') w = pchRakhiWindow(span, jdAt(sr.rise), jdAt(sr.set), jdAt(sr.set + 144));   // भद्रा-रहित राखी समय
+    if (w) return w;
     if (rule === 'pradosh') w = clip(jdAt(sr.set), jdAt(sr.set + 144), 'प्रदोष काल');
     else if (rule === 'madhyahna') w = clip(jdAt(sr.rise + day * 0.4), jdAt(sr.rise + day * 0.6), 'मध्याह्न काल');
+    else if (rule === 'purvahna') w = clip(jdAt(sr.rise), jdAt(sr.rise + day * 0.5), 'पूर्वाह्न काल');
+    else if (rule === 'arunodaya') w = clip(jdAt(sr.rise - 96), jdAt(sr.rise), 'अरुणोदय काल (अभ्यंग स्नान)');
     else if (rule === 'aparahna') w = clip(jdAt(sr.rise + day * 0.6), jdAt(sr.rise + day * 0.8), 'अपराह्न काल');
     else if (rule === 'nishita') { const mid = (sr.set + 1440 + sn.rise) / 2; w = { kind: 'निशीथ काल', start: jdAt(mid - 24), end: jdAt(mid + 24) }; }
     else if (rule === 'moonrise') w = { kind: 'चंद्रोदय', start: h.ref, end: null };
@@ -2699,6 +3023,21 @@
     return TITHI_NAMES[(parts[1] === 'कृष्ण' ? 15 : 0) + (+parts[2]) - 1] || '';
   }
 
+  // Tithi Begins / Ends (exact instants, for the location in PCH) of the tithi that is running at a JD.
+  function pchTithiInfoAt(jd) {
+    const sp = pchTithiSpanAround(jd), i = tithiIndexAt(jd);
+    return { idx: i, name: TITHI_NAMES[i], start: toDate(sp.start), end: toDate(sp.end) };
+  }
+  // JD of local sunrise on a civil date (civil = UTC midnight of the local date).
+  function pchSunriseJDOn(civil, tz) {
+    const sr = pchApproxSunriseSetMin(civil.getUTCFullYear(), civil.getUTCMonth(), civil.getUTCDate(), tz);
+    return julianDay(new Date(civil.getTime() + (sr.rise - tz) * 60000));
+  }
+  function pchAddTithi(e, name, jd) {
+    const t = pchTithiInfoAt(jd); t.of = name;
+    (e.tithis = e.tithis || []).push(t);
+  }
+
   function pchBuildVratTyoharList(daysAhead, startYMD) { // startYMD (optional): local {y,m,d} to start from instead of today
     const tz = (PCH && PCH.tzOffsetMin) || 330;
     const now = (PCH && PCH.customDateTime) || new Date();
@@ -2716,39 +3055,43 @@
     // Scan 2 days before the range and 1 after it so a tithi straddling the edge is
     // judged against the same neighbouring days as everywhere else.
     const hits = {};   // key -> [{ d, score, snap, label }]
-    const register = function (key, label, r, pri, d, snap, rule, weight, jd) {
+    const NO_FAINT = { purvahna: 1, arunodaya: 1 };   // newer rules: no faint fallback presence (keeps every older rule's scores exactly as before)
+    const register = function (key, label, r, pri, d, snap, rule, weight, jd, noFaint, faint) {
       // A key sampled by the wrong rule only registers a faint fallback presence
       // (used when its own window is skipped entirely by a very short tithi).
-      const w = (r === rule) ? weight : 0.01;
+      if (r !== rule && (noFaint || NO_FAINT[rule])) return;
+      const w = (r === rule) ? weight : (faint || 0.01);
       const arr = hits[key] || (hits[key] = []);
       let h = null;
       for (let i = 0; i < arr.length; i++) if (arr[i].d === d) { h = arr[i]; break; }
-      if (!h) { h = { d: d, score: 0, snap: snap, label: label, key: key, pri: pri }; arr.push(h); }
+      if (!h) { h = { d: d, score: 0, own: 0, snap: snap, label: label, key: key, pri: pri }; arr.push(h); }
       h.score += w;
+      if (r === rule) h.own += w;                    // presence from the festival's OWN kaal only (faint fallbacks excluded)
       if (h.refW === undefined || w > h.refW) { h.refW = w; h.ref = jd; }   // instant used later to find the tithi span / window
     };
-    const addHit = function (d, snap, rule, weight, jd) {
+    const addHit = function (d, snap, rule, weight, jd, noFaint, faint) {
       const key = snap.masa + '|' + snap.pakshaShort + '|' + snap.tithiNum;
       const label = pchVratLabelFor(snap.masa, snap.pakshaShort, snap.tithiNum);
-      if (label) register(key, label, pchVratRuleFor(key, snap.pakshaShort, snap.tithiNum), undefined, d, snap, rule, weight, jd);
+      if (label) register(key, label, pchVratRuleFor(key, snap.pakshaShort, snap.tithiNum), undefined, d, snap, rule, weight, jd, noFaint, faint);
       PCH_VRAT_SEP.forEach(function (sp) {
         if (!sp.test(snap)) return;
         const pk = sp.id + '#' + snap.masa;                 // one cluster per month for the monthly ones
         PCH_VRAT_RULE_DYN[pk] = sp.rule;
-        register(pk, sp.label, sp.rule, sp.pri, d, snap, rule, weight, jd);
+        register(pk, sp.label, sp.rule, sp.pri, d, snap, rule, weight, jd, noFaint, faint);
       });
     };
-    const nakDays = [];                                      // nakshatra-based observances (Thai Pusam, Onam)
+    const nakDays = [];                                      // nakshatra-based observances (Thai Pusam, Onam, Saraswati Avahan/Puja)
+    const saraAv = [], saraPu = [];                          // Ashwin-Shukla days whose AFTERNOON nakshatra is Mula / Purva Ashadha
 
     for (let d = -2; d <= daysAhead + 8; d++) {
       const D = baseDay + d;
       const sr = pchApproxSunriseSetMin(y, m, D, tz);
       const sn = pchApproxSunriseSetMin(y, m, D + 1, tz);
       const span = sr.set - sr.rise;
-      const sample = function (rule, mins, weight) {
+      const sample = function (rule, mins, weight, noFaint, faint) {
         mins.forEach(function (min) {
           const jd = julianDay(new Date(Date.UTC(y, m, D) + (min - tz) * 60000));
-          addHit(d, pchPanchangSnapshotAt(jd), rule, weight, jd);
+          addHit(d, pchPanchangSnapshotAt(jd), rule, weight, jd, noFaint, faint);
         });
       };
 
@@ -2765,19 +3108,39 @@
           if (nk === 21 && ri === 4 && sn0.masa === 'भाद्रपद' && sn0.pakshaShort === 'शुक्ल') nakDays.push({ d: d, label: 'ओणम (थिरुवोणम)', snap: sn0 });
         }
       }
+      if (d >= 0 && d <= daysAhead) {                        // Saraswati Avahan (Mula) / Puja (Purva Ashadha) during Sharad Navratri — nakshatra at aparahna
+        const jdAp = julianDay(new Date(Date.UTC(y, m, D) + (sr.rise + span * 0.7 - tz) * 60000));
+        const nA = nakshatraIndexAt(jdAp);
+        if (nA === 18 || nA === 19) {
+          const sA = pchPanchangSnapshotAt(jdAp);
+          if (sA.masa === 'आश्विन' && sA.pakshaShort === 'शुक्ल' && sA.tithiNum <= 10) (nA === 18 ? saraAv : saraPu).push({ d: d, snap: sA, jd: jdAp });
+        }
+      }
       // madhyahna / aparahna: 40–60% / 60–80% of the daylight
-      sample('madhyahna', [sr.rise + span * 0.4, sr.rise + span * 0.5, sr.rise + span * 0.6], 1);
-      sample('aparahna', [sr.rise + span * 0.6, sr.rise + span * 0.7, sr.rise + span * 0.8], 1);
+      // five points (weight 0.6 each = the same total as before) so a tithi that covers MORE of the madhyahna window wins
+      // when it touches the window on two days (e.g. Rang Panchami 2027 in Mumbai: 27th, not the 26th)
+      sample('madhyahna', [sr.rise + span * 0.4, sr.rise + span * 0.45, sr.rise + span * 0.5, sr.rise + span * 0.55, sr.rise + span * 0.6], 0.6);
+      sample('aparahna', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (i) { return sr.rise + span * (0.6 + 0.01 * i); }), 1 / 7, false, 0.03 / 21);   // 21 points (same total weight 3): the tithi that covers MORE of the aparahna wins
+      // purvahna (first 2/5 of the daylight; Akshaya Tritiya) and arunodaya (96 min before sunrise; Narak Chaturdashi)
+      sample('purvahna', [0, 0.1, 0.2, 0.3, 0.4].map(function (f) { return sr.rise + span * f; }), 0.2);
+      sample('arunodaya', [sr.rise - 96, sr.rise - 72, sr.rise - 48, sr.rise - 24], 0.25);
       // pradosh: from sunset for 2h24m
       sample('pradosh', [sr.set + 1, sr.set + 36, sr.set + 72, sr.set + 108, sr.set + 143], 1);
       // nishita: around the middle of the night
       const mid = (sr.set + 1440 + sn.rise) / 2;
-      sample('nishita', [mid - 24, mid, mid + 24], 1);
+      sample('nishita', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (i) { return mid - 24 + 2.4 * i; }), 1 / 7, false, 0.03 / 21);   // 21 points (same total weight 3): more midnight coverage wins
       // moonrise: only worth locating when Krishna Chaturthi is possible that evening
       const ti = function (min) { return tithiIndexAt(julianDay(new Date(Date.UTC(y, m, D) + (min - tz) * 60000))); };
       if (ti(sr.set) === 18 || ti(sr.set + 300) === 18) {
         const mr = pchMoonriseLocalMin(y, m, D, tz);
         sample('moonrise', [mr !== null ? mr + 1 : sr.set + 150], 1);
+        // Chaturthi begins only after tonight's moonrise and has ended before tomorrow's: the night of that
+        // evening is the Sankashti night (fainter than a true moonrise-in-Chaturthi hit, so that one still wins).
+        if (mr !== null && ti(mr + 1) === 17 && ti(mr + 240) === 18) {
+          const jdMr = julianDay(new Date(Date.UTC(y, m, D) + (mr + 1 - tz) * 60000));
+          const snC = pchPanchangSnapshotAt(julianDay(new Date(Date.UTC(y, m, D) + (mr + 240 - tz) * 60000)));
+          addHit(d, snC, 'moonrise', 0.6, jdMr);
+        }
       }
     }
 
@@ -2793,19 +3156,35 @@
       const flush = function () {
         if (!cluster.length) return;
         let best = cluster[0];
-        cluster.forEach(function (h) {
-          if (h.score > best.score + 1e-9 || (lateTie && Math.abs(h.score - best.score) <= 1e-9 && h.d > best.d)) best = h;
+        cluster.forEach(function (h) {           // more coverage of the festival's OWN kaal wins; faint fallbacks / tie rules only break exact ties
+          const dOwn = h.own - best.own;
+          if (dOwn > 1e-9 || (Math.abs(dOwn) <= 1e-9 && (h.score > best.score + 1e-9 || (lateTie && Math.abs(h.score - best.score) <= 1e-9 && h.d > best.d)))) best = h;
         });
+        if (PCH_VRAT_FIRST_TOUCH[key] || PCH_VRAT_FIRST_TOUCH[String(key).split('#')[0]]) {   // any presence in the festival's own kaal counts → the FIRST such day
+          const inK = cluster.filter(function (h) { return h.own > 0; });
+          if (inK.length) best = inK[0];
+        }
         if (key === HOLIKA_KEY && best.score >= 1) {       // Purnima really is at Pradosh → run the Bhadra check
           const info = pchHolikaBhadraShift(y, m, baseDay + best.d, tz);
           const win = { kind: info.win.kind, start: info.win.start, end: info.win.end };
-          if (info.plain) {                                // no Bhadra: Dahan only while Purnima lasts
+          if (info.plain || info.clip) {                   // no Bhadra / Bhadra-Punchha unavailable: Dahan in Pradosh, only while Purnima lasts
             const sp = pchTithiSpanAround(best.ref);
             win.start = Math.max(win.start, sp.start); win.end = Math.min(win.end, sp.end);
           }
           best = { d: best.d + info.shift, score: best.score, snap: best.snap, label: best.label, key: best.key, ref: best.ref, win: win };
         }
         if (key === HOLIKA_KEY) holikaDays.push(best.d);
+        let purnimaDay = null;                             // Dahan evening and Purnima-at-sunrise can be different days (2027: 21 vs 22 Mar)
+        if (key === HOLIKA_KEY) {
+          const dahanDay = best.d;
+          for (let q = dahanDay - 1; q <= dahanDay + 1 && purnimaDay === null; q++) {
+            const sq = pchApproxSunriseSetMin(y, m, baseDay + q, tz);
+            if (tithiIndexAt(julianDay(new Date(Date.UTC(y, m, baseDay + q) + (sq.rise - tz) * 60000))) === 14) purnimaDay = q;
+          }
+          if (purnimaDay !== null && purnimaDay !== dahanDay) {
+            best = { d: best.d, score: best.score, snap: best.snap, label: 'होलिका दहन (फाल्गुन पूर्णिमा)', key: best.key, ref: best.ref, win: best.win };
+          }
+        }
         const pushIf = function (o) { if (o.d >= 0 && o.d <= daysAhead) picked.push(o); };
         const snapOnDay = function (dd) {
           const sr = pchApproxSunriseSetMin(y, m, baseDay + dd, tz);
@@ -2827,6 +3206,9 @@
           // Smarta/udaya day. (Vaishnava Janmashtami above is kept.)
         }
         pushIf(best);
+        if (key === HOLIKA_KEY && purnimaDay !== null && purnimaDay !== best.d) {
+          pushIf({ d: purnimaDay, score: 1, key: key + '@पूर्णिमा', label: 'फाल्गुन पूर्णिमा, लक्ष्मी जयंती', snap: snapOnDay(purnimaDay), pri: 1 });
+        }
         cluster = [];
       };
       arr.forEach(function (h) {
@@ -2835,11 +3217,22 @@
       });
       flush();
     });
-    nakDays.forEach(function (n) { picked.push({ d: n.d, score: 1, key: 'नक्षत्र@' + n.label, label: n.label, snap: n.snap, pri: 0 }); });
+    // Saraswati Avahan = first day of a Mula-afternoon run; Puja = the Purva-Ashadha day that follows it within 2 days
+    const runStarts = function (arr) { return arr.filter(function (x, i) { return i === 0 || x.d - arr[i - 1].d > 1; }); };
+    const sarAvDays = runStarts(saraAv);
+    sarAvDays.forEach(function (a) {
+      const nkWin = function (x, label) { const sp = pchNakshatraSpanAround(x.jd); nakDays.push({ d: x.d, label: label, snap: x.snap, win: { kind: label.indexOf('आवाहन') >= 0 ? 'मूल नक्षत्र' : 'पूर्वाषाढ़ा नक्षत्र', start: sp.start, end: sp.end } }); };
+      nkWin(a, 'सरस्वती आवाहन');
+      const pu = runStarts(saraPu).filter(function (x) { return x.d > a.d && x.d - a.d <= 2; })[0];
+      if (pu) nkWin(pu, 'सरस्वती पूजा');
+    });
+    nakDays.forEach(function (n) { picked.push({ d: n.d, score: 1, key: 'नक्षत्र@' + n.label, label: n.label, snap: n.snap, pri: 0, win: n.win }); });
     // Holi (Dhulandi / रंगों वाली होली) is the day after Holika Dahan
     holikaDays.forEach(function (hd) {
       if (hd + 1 >= 0 && hd + 1 <= daysAhead) {
-        picked.push({ d: hd + 1, score: 1, key: HOLI_KEY, label: VRAT_TYOHAR_MAP[HOLI_KEY], snap: { masa: 'चैत्र', pakshaShort: 'कृष्ण' } });
+        const srH = pchApproxSunriseSetMin(y, m, baseDay + hd + 1, tz);      // real panchang at Dhulandi's sunrise (Purnima may still run)
+        const snH = pchPanchangSnapshotAt(julianDay(new Date(Date.UTC(y, m, baseDay + hd + 1) + (srH.rise - tz) * 60000)));
+        picked.push({ d: hd + 1, score: 1, key: HOLI_KEY, label: VRAT_TYOHAR_MAP[HOLI_KEY], snap: snH });
       }
     });
     picked.sort(function (a, b) { return a.d - b.d || (a.key < b.key ? -1 : 1); });
@@ -2868,6 +3261,9 @@
       byDate[dateKey].pris.push(pri);
       const w = pchVratWindowFor(h, y, m, baseDay, tz);
       if (w) byDate[dateKey].windows.push({ name: text.split(', ')[0], kind: w.kind, start: toDate(w.start), end: w.end ? toDate(w.end) : null });
+      if (plainKey && h.snap && h.snap.tithiNum === 11 && h.ref !== undefined) pchAddEkadashiWindows(byDate[dateKey], text.split(', ')[0], h.ref, civil, tz);
+      // Tithi Begins / Ends of the observance's own tithi (the instant the day-rule used, else local sunrise)
+      pchAddTithi(byDate[dateKey], text.split(', ')[0], (h.snap && h.snap.jd !== undefined) ? h.snap.jd : (h.ref !== undefined ? h.ref : pchSunriseJDOn(civil, tz)));
     });
 
     // Solar Sankranti — Sun entering sidereal मकर or कर्क rashi. Found via
@@ -2902,13 +3298,13 @@
         const dateOnly = new Date(Date.UTC(obs.y, obs.m, obs.d));
         if (!inRange(dateOnly.getTime())) return;
         const e = entryFor(dateOnly);
-        e.labels.push(label); e.pris.push(spri);
+        e.labels.push(label); e.pris.push(spri); pchAddTithi(e, label.split(', ')[0].replace(/\s*\(.*$/, ''), pchSunriseJDOn(dateOnly, tz));
         e.windows.push({ name: label.split(', ')[0].replace(/\s*\(.*$/, ''), kind: 'संक्रमण', start: toDate(hi), end: null });
         if (rashi === 'मकर') {                                 // Lohri / Bhogi Pongal the day before, Mattu Pongal the day after
           [[-1, 'लोहड़ी, भोगी पोंगल'], [1, 'मट्टू पोंगल']].forEach(function (dv) {
             const c = new Date(Date.UTC(obs.y, obs.m, obs.d + dv[0]));
             if (!inRange(c.getTime())) return;
-            const e2 = entryFor(c); e2.labels.push(dv[1]); e2.pris.push(0);
+            const e2 = entryFor(c); e2.labels.push(dv[1]); e2.pris.push(0); pchAddTithi(e2, dv[1].split(', ')[0], pchSunriseJDOn(c, tz));
           });
         }
       });
@@ -2917,7 +3313,7 @@
     for (let d = 0; d <= daysAhead; d++) {
       const c = new Date(Date.UTC(y, m, baseDay + d));
       PCH_FIXED_DAYS.forEach(function (f) {
-        if (c.getUTCMonth() + 1 === f[0] && c.getUTCDate() === f[1]) { const e = entryFor(c); e.labels.push(f[2]); e.pris.push(0); }
+        if (c.getUTCMonth() + 1 === f[0] && c.getUTCDate() === f[1]) { const e = entryFor(c); e.labels.push(f[2]); e.pris.push(0); pchAddTithi(e, f[2], pchSunriseJDOn(c, tz)); }
       });
     }
     // Nanakshahi New Year (1 Chet) — its own calendar, NOT the Hindu panchang. Date per year from
@@ -2926,7 +3322,7 @@
       const c = new Date(Date.UTC(y, m, baseDay + d));
       const ny = pchNanakshahiDate(c.getUTCFullYear());
       if (c.getUTCMonth() + 1 === ny[0] && c.getUTCDate() === ny[1]) {
-        const e = entryFor(c); e.labels.push('नानकशाही नववर्ष संवत ' + (c.getUTCFullYear() - 1468) + ' (सिख)'); e.pris.push(0);
+        const e = entryFor(c); e.labels.push('नानकशाही नववर्ष संवत ' + (c.getUTCFullYear() - 1468) + ' (सिख)'); e.pris.push(0); pchAddTithi(e, 'नानकशाही नववर्ष', pchSunriseJDOn(c, tz));
       }
     }
     // Eclipses — civil date of the greatest-eclipse instant in the user's own time zone
@@ -2936,7 +3332,17 @@
       const c = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate()));
       if (!inRange(c.getTime())) return;
       const e = entryFor(c);
-      e.labels.push(ec[1]); e.pris.push(1);
+      const vis = pchEclipseVisibleHere(ec, t, tz);
+      const where = (PCH.name === 'वर्तमान GPS स्थान' ? PCH.place : PCH.name) || 'यहाँ';          // selected place's name (manual or GPS)
+      const ecLabel = vis === null ? ec[1]
+        : (/\)\s*$/.test(ec[1]) ? ec[1].replace(/\)\s*$/, ' · ' + (vis ? where + ' से दिखेगा' : where + ' से नहीं दिखेगा') + ')')
+          : ec[1] + ' (' + (vis ? where + ' से दिखेगा' : where + ' से नहीं दिखेगा') + ')');
+      e.labels.push(ecLabel); e.pris.push(1); (function () {                                   // an eclipse always sits on Amavasya (solar) / Purnima (lunar); nudge off a few-minute engine offset
+        const want = ec[1].indexOf('सूर्य') === 0 ? 29 : 14, j0 = julianDay(t);
+        let jj = j0;
+        for (let k = 0; k <= 12 && tithiIndexAt(jj) !== want; k++) jj = j0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 10 / 1440;
+        pchAddTithi(e, ec[1].replace(/\s*\(.*$/, ''), tithiIndexAt(jj) === want ? jj : j0);
+      })();
       e.windows.push({ name: ec[1].replace(/\s*\(.*$/, ''), kind: 'ग्रहण मध्य', start: t, end: null });
     });
 
@@ -2947,7 +3353,11 @@
         for (let i = e.labels.length - 1; i >= 0; i--) if (e.labels[i].indexOf(PCH_SHIVRATRI_NAME[PCH_ID_MASIK_SHIVRATRI]) >= 0) { e.labels.splice(i, 1); e.pris.splice(i, 1); }
       }
       const order = e.labels.map(function (t, i) { return i; }).sort(function (a, b) { return (e.pris[a] - e.pris[b]) || (a - b); });
-      return { dateObj: e.dateObj, label: order.map(function (i) { return e.labels[i]; }).join(', '), masa: e.masa, paksha: e.paksha, tithi: e.tithi, windows: e.windows };
+      return { dateObj: e.dateObj, label: order.map(function (i) { return e.labels[i]; }).join(', '), masa: e.masa, paksha: e.paksha, tithi: e.tithi, windows: e.windows, tithis: (function () {
+        const seen = {}, out = [];
+        (e.tithis || []).forEach(function (t) { const k = +t.start; if (seen[k]) { seen[k].of.push(t.of); } else { t.of = [t.of]; seen[k] = t; out.push(t); } });
+        return out;
+      })() };
     });
     events.sort((a, b) => a.dateObj - b.dateObj);
     return events;
@@ -2983,7 +3393,15 @@
 
   // "प्रदोष काल: 5:42 PM – 8:06 PM" lines for an event; endpoints on another civil day get a date prefix.
   function pchVratWinHTML(ev) {
-    const wins = (ev.windows || []).filter(Boolean);
+    // plain 'तिथि' span windows are shown by the separate Tithi Begins/Ends line (pchVratTithiHTML); keep only the special kaals here,
+    // and drop exact duplicates (two names on one day sharing the same kaal).
+    const seenW = {};
+    const wins = (ev.windows || []).filter(function (w) {
+      if (!w || w.kind === 'तिथि') return false;
+      const k = w.kind + '|' + +w.start + '|' + (w.end ? +w.end : '');
+      if (seenW[k]) return false;
+      return (seenW[k] = true);
+    });
     if (!wins.length) return '';
     const tz = (PCH && PCH.tzOffsetMin) || 330, civil = ev.dateObj;
     const loc = function (date) { return new Date(date.getTime() + tz * 60000); };
@@ -3000,6 +3418,22 @@
     return wins.map(function (w) {
       const who = wins.length > 1 ? w.name.replace(/\s*\([^)]*\)/g, '') + ' · ' : '';
       return '<div class="vrat-win"><span class="vrat-win-ico" aria-hidden="true">⏱</span><span>' + who + w.kind + ': ' + text(w) + '</span></div>';
+    }).join('');
+  }
+
+  // "20 दिस 8:15 PM - 21 दिस 5:36 PM" (tithi begins - tithi ends) — base tithi span, shown apart from the special kaals above.
+  function pchVratTithiHTML(ev) {
+    const ts = ev.tithis || [];
+    if (!ts.length) return '';
+    const tz = (PCH && PCH.tzOffsetMin) || 330;
+    const fmt = function (date) {
+      const l = new Date(date.getTime() + tz * 60000), h = l.getUTCHours();
+      return l.getUTCDate() + ' ' + MONTH_NAMES_HI[l.getUTCMonth()].slice(0, 3) + ' ' + ((h % 12) || 12) + ':' + pad2(l.getUTCMinutes()) + (h >= 12 ? ' PM' : ' AM');
+    };
+    return ts.map(function (t) {
+      const who = ts.length > 1 ? t.of.join(', ') + ' (' + (t.idx < 15 ? 'शुक्ल ' : 'कृष्ण ') + t.name + ') · ' : '';
+      return '<div class="vrat-tithi"><span class="vrat-tithi-ico" aria-hidden="true">☾</span><span>' + who
+        + 'तिथि ' + fmt(t.start) + ' - ' + fmt(t.end) + '</span></div>';
     }).join('');
   }
 
@@ -3029,7 +3463,7 @@
     return '<div class="vrat-item' + (meta ? ' vrat-has-meta' : '') + '"' + (meta ? ' tabindex="0" role="button" aria-expanded="false"' : '') + '>'
       + '<div class="vrat-date-badge"><span class="vrat-date-num">' + dayNum + '</span><span class="vrat-date-mon">' + monthShort + '</span></div>'
       + '<div class="vrat-info"><div class="vrat-head"><div class="vrat-name">' + ev.label + pchEvTag(ev) + '</div>'
-      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratWinHTML(ev)) + (meta || '') + '</div>'
+      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta || '') + '</div>'
       + '</div>';
   }
 
@@ -3638,7 +4072,7 @@
     { test: ev => ev.label.indexOf('महावीर जयंती') !== -1, name: 'महावीर जयंती', cats: ['state'] },
     { test: ev => ev.label.indexOf('बुद्ध पूर्णिमा') !== -1, name: 'बुद्ध पूर्णिमा', cats: ['state'] },
     { test: ev => ev.label.indexOf('श्री कृष्ण जन्माष्टमी') !== -1 && !pchHolVaishnavJanm[+ev.dateObj + 86400000], name: 'जन्माष्टमी', cats: ['state'] },
-    { test: ev => ev.label.indexOf('विनायक चतुर्थी') !== -1 && ev.masa === 'भाद्रपद', name: 'गणेश चतुर्थी', cats: ['state'], states: HOL_REGION_MAHA_GOA },
+    { test: ev => (ev.label.indexOf('गणेश चतुर्थी') !== -1 || ev.label.indexOf('विनायक चतुर्थी') !== -1) && ev.masa === 'भाद्रपद', name: 'गणेश चतुर्थी', cats: ['state'], states: HOL_REGION_MAHA_GOA },
     { test: ev => ev.label.indexOf('विजयादशमी') !== -1, name: 'दशहरा (विजयादशमी)', cats: ['state'] },
     { test: ev => ev.label.indexOf('दीपावली (अमावस्या)') !== -1, name: 'दीपावली', cats: ['state'] },
     { test: ev => ev.label.indexOf('नरक चतुर्दशी') !== -1, name: 'नरक चतुर्दशी (छोटी दीपावली)', cats: ['bank'], states: HOL_REGION_HINDI_BELT },
@@ -3948,7 +4382,7 @@
     const t = new Date(Date.now() + pchCalTz() * 60000);
     return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() };
   }
-  function pchCalMinUTC() { const t = pchCalToday(); return Date.UTC(t.y, t.m, 1); }
+  function pchCalMinUTC() { const t = pchCalToday(); return Date.UTC(t.y, t.m - 1, 1); }   // one month back from the current month
   function pchCalMaxUTC() {
     // Month navigation runs to the end of December 2027 (or the rolling window, if that ever reaches further).
     const t = pchCalToday();
@@ -3994,7 +4428,7 @@
   function pchCalMonthData(y, m) {
     const key = y + '-' + m + '|' + PCH.lat + ',' + PCH.lon + '|' + (PCH.state || '') + '|' + pchCalTz();
     if (pchCal.monthCache[key]) return pchCal.monthCache[key];
-    const tz = pchCalTz(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const days = {}; // day-of-month -> { vrat: label|'', govt: bool, hol: [{name, cats}] }
     const slot = function (d) { return days[d] || (days[d] = { vrat: '', govt: false, hol: [] }); };
     // start one day early so the builder sees the previous day's tithi when judging a festival at the month edge
@@ -4093,11 +4527,6 @@
     }, { passive: true });
   }
 
-  function pchCalFmtHM(date) {
-    const l = new Date(date.getTime() + pchCalTz() * 60000);
-    const h = l.getUTCHours();
-    return ((h % 12) || 12) + ':' + pad2(l.getUTCMinutes()) + (h >= 12 ? ' PM' : ' AM');
-  }
   function pchCalIsToday(s) { const t = pchCalToday(); return s.y === t.y && s.m === t.m && s.d === t.d; }
 
   function pchCalRender() {
@@ -4611,8 +5040,8 @@
       const karana = getKarana(sun, moon);
       const weekdayIdx = new Date(sunrise.getTime() + tz*60000).getUTCDay();
 
-      // Moonrise/moonset — search the local calendar day (UTC-based Julian day window shifted to local midnight)
-      const moonRS = findMoonRiseSet(Math.floor(julianDay(addMinutes(today, -tz))), PCH.lat, PCH.lon);
+      // Moonrise/moonset — first rise and set after the LOCAL midnight that starts this day
+      const moonRS = findMoonRiseSet(localMidnightJD(today, tz), PCH.lat, PCH.lon);
 
       if (myGen !== pchCalcGeneration) return 'stale'; // abandon stale result just before painting
 
@@ -4661,11 +5090,9 @@
         pchOut('pch-veer-samvat').innerHTML = 'वर्ष ' + (samvatYear + 470) + samvatTak;
         pchOut('pch-buddha-samvat').innerHTML = 'वर्ष ' + (samvatYear + 487) + samvatTak;
         const rituEndJD = findRituTransitionJD(jdNow);
-        const rituEndLocal = rituEndJD ? new Date(toDate(rituEndJD).getTime() + tz * 60000) : null;
         pchOut('pch-ritu').innerHTML = getDrikRitu(jdNow) +
           fmtTak(rituEndJD, true);
         const ayanEndJD = findNextTransitionSlow(jdNow, ayanIndexAt, 200);
-        const ayanEndLocal = ayanEndJD ? new Date(toDate(ayanEndJD).getTime() + tz * 60000) : null;
         pchOut('pch-ayan').innerHTML = getAyan(jdNow) +
           fmtTak(ayanEndJD, true);
         const masaEndJD = findNextTransitionSlow(jdNow, purnimantMasaIndexAt, 40);
@@ -4768,13 +5195,17 @@
 
       pchSafeSection('choghadiya', 'pch-choghadiya-list', function () {
         pchLastChogh = buildChoghadiya(sunrise, sunset, nextSunrise, weekdayIdx, prevSunset);
+        pchChoghBaseYmd = ymdAtOffset(today, tz);
         pchRenderChoghadiya();
+        pchChoghAfterCalc();
         pchRenderChoghadiyaFull();
       });
 
       pchSafeSection('hora', 'pch-hora-list', function () {
         pchLastHora = buildHora(sunrise, sunset, nextSunrise, weekdayIdx, prevSunset);
+        pchHoraBaseYmd = ymdAtOffset(today, tz);
         pchRenderHora();
+        pchHoraAfterCalc();
         pchRenderHoraFull();
       });
 
@@ -5703,8 +6134,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.5.4';
-var SP_APP_RELEASE_DATE = '01 December 2026';
+var SP_APP_VERSION = 'v3.6.0';
+var SP_APP_RELEASE_DATE = '02 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
