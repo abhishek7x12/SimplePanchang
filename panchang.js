@@ -1764,7 +1764,7 @@
       pchBusy.show('gps');
       pchGpsLocState = 'loading';
       try {
-        const g = await pchAcquireGpsWithin(10000);
+        const g = await pchAcquireGpsWithin(16000);
         gpsDone = await pchApplyGpsLocation(g);
         pchGpsLocState = gpsDone ? 'available' : 'error';
       } catch (e) { pchGpsNoteError(e); }
@@ -1815,18 +1815,43 @@
       navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
     });
   }
-  // Country + state from the coordinates. Must succeed for GPS to count as used.
-  async function pchReverseGeocode(lat, lon) {
+  // Country + state from the coordinates. A GPS fix must never be thrown away just because ONE lookup service is
+  // unreachable (iPhone home-screen apps often have no network for the first second after launch, and content blockers /
+  // iCloud Private Relay / a provider's fair-use block can stop a single host). So: BigDataCloud, one quick retry,
+  // then OpenStreetMap Nominatim, and finally the device's own time zone (Asia/Kolkata = India) with no place name.
+  async function pchFetchJson(url, ms) {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const to = ctl ? setTimeout(function () { ctl.abort(); }, 8000) : null;
+    const to = ctl ? setTimeout(function () { ctl.abort(); }, ms) : null;
     try {
-      const res = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=en', { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+      const res = await fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined });
       if (!res.ok) throw new Error('geocode http ' + res.status);
-      const d = await res.json();
-      const country = String((d && d.countryCode) || '').trim().toUpperCase();
-      if (!country) throw new Error('geocode: no country');
-      return { country: country, state: String((d && d.principalSubdivision) || '').trim(), place: String((d && (d.city || d.locality)) || '').trim() };
+      return await res.json();
     } finally { if (to) clearTimeout(to); }
+  }
+  async function pchGeoBigDataCloud(lat, lon) {
+    const d = await pchFetchJson('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=en', 5000);
+    const country = String((d && d.countryCode) || '').trim().toUpperCase();
+    if (!country) throw new Error('geocode: no country');
+    return { country: country, state: String((d && d.principalSubdivision) || '').trim(), place: String((d && (d.city || d.locality)) || '').trim() };
+  }
+  async function pchGeoNominatim(lat, lon) {
+    const d = await pchFetchJson('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=en&lat=' + lat + '&lon=' + lon, 5000);
+    const a = (d && d.address) || {};
+    const country = String(a.country_code || '').trim().toUpperCase();
+    if (!country) throw new Error('geocode: no country');
+    return { country: country, state: String(a.state || '').trim(), place: String(a.city || a.town || a.village || a.county || '').trim() };
+  }
+  function pchGeoFromDeviceZone() {
+    let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
+    if (tz === 'Asia/Kolkata' || tz === 'Asia/Calcutta') return { country: 'IN', state: '', place: '' };
+    throw new Error('geocode: no fallback');
+  }
+  async function pchReverseGeocode(lat, lon) {
+    try { return await pchGeoBigDataCloud(lat, lon); } catch (e1) { /* try again below */ }
+    await new Promise(function (r) { setTimeout(r, 900); });                      // the network may simply not be ready yet
+    try { return await pchGeoBigDataCloud(lat, lon); } catch (e2) { /* next provider */ }
+    try { return await pchGeoNominatim(lat, lon); } catch (e3) { /* last resort */ }
+    return pchGeoFromDeviceZone();
   }
   // Steps 1-4 of a GPS fix: coordinates -> validation -> place identification -> time zone.
   // Throws { kind, code? } on any failure; the OS permission dialog (if still needed) appears inside getCurrentPosition.
@@ -6134,7 +6159,7 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.6.0';
+var SP_APP_VERSION = 'v3.6.1';
 var SP_APP_RELEASE_DATE = '02 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
