@@ -1523,13 +1523,15 @@
       gps_permission_status: 'unknown',              // 'unknown' | 'granted' | 'denied' | 'unavailable'
       last_successful_gps_coordinates: null,         // { lat, lon, state, iana, tz, ts }
       manual_location_launch_counter: 0,
-      last_manual_location: null                     // { lat, lon, name, state, iana }
+      last_manual_location: null,                    // { lat, lon, name, state, iana }
+      gps_consent_withdrawn: false                   // true after the person withdrew GPS consent in Account Settings
     };
     let o = null;
     try { o = JSON.parse(localStorage.getItem(PCH_LOC_KEY) || 'null'); } catch (e) { o = null; }
     if (!o && pchLocMem) o = pchLocMem;
     if (o && typeof o === 'object') {
       s.gps_location_successfully_used = o.gps_location_successfully_used === true;
+      s.gps_consent_withdrawn = o.gps_consent_withdrawn === true;
       if (o.current_location_source === 'manual' || o.current_location_source === 'gps') s.current_location_source = o.current_location_source;
       if (typeof o.gps_permission_status === 'string') s.gps_permission_status = o.gps_permission_status;
       const g = o.last_successful_gps_coordinates;
@@ -1566,7 +1568,9 @@
     if (pchLaunchDecision) return pchLaunchDecision;        // one decision per launch, however often this is called
     const s = pchLocRead();
     let show = false, phase = 'A';
-    if (permGranted) {
+    if (s.gps_consent_withdrawn) {
+      phase = 'W'; show = false;                            // consent withdrawn: never ask for GPS again unprompted
+    } else if (permGranted) {
       phase = 'G'; show = false;                            // permission already granted: never a "please enable GPS" reminder
     } else if (!s.gps_location_successfully_used) {
       phase = 'A'; show = true;                             // GPS never worked yet: every launch
@@ -1747,6 +1751,7 @@
     const s = pchLocRead();
     const perm = await pchGpsPermState();
     const granted = perm === 'granted';
+    const autoGps = granted && !s.gps_consent_withdrawn;     // consent withdrawn: never read GPS on its own
     if (perm !== 'unknown' && s.gps_permission_status !== perm) pchLocWrite({ gps_permission_status: perm });
     pchGpsBindTriggers();
     PCH.customDateTime = null;                                // the device's current date & time
@@ -1758,7 +1763,7 @@
     } else if (src === 'manual') {
       const m = s.last_manual_location;
       loc = { lat: m.lat, lon: m.lon, name: m.name, state: m.state, iana: m.iana, tz: 330 };
-    } else if (granted) {
+    } else if (autoGps) {
       // Returning / installed-PWA user whose permission is already granted but who has no saved GPS state yet:
       // go straight to the current GPS place (no Beawar first, no dialog - permission is already given).
       pchBusy.show('gps');
@@ -1784,7 +1789,7 @@
       try { await pchRunCalculation(); } catch (e) { /* the page shows its own error status */ }
     }
     if (decision.show) pchScheduleInfoPopup();                // only after the Panchang is on screen, then after a short wait
-    if (granted && src !== 'manual' && !gpsDone) {            // permission fine, fix missing or stale: keep trying quietly
+    if (autoGps && src !== 'manual' && !gpsDone) {            // permission fine, fix missing or stale: keep trying quietly
       pchGpsPending = true;
       pchGpsFailed = src !== 'gps';                           // a saved GPS fix is a normal view; only a fallback place needs the notice
       if (src === 'gps') pchGpsTry(); else pchGpsRetryArm();
@@ -1855,19 +1860,43 @@
   }
   // Steps 1-4 of a GPS fix: coordinates -> validation -> place identification -> time zone.
   // Throws { kind, code? } on any failure; the OS permission dialog (if still needed) appears inside getCurrentPosition.
-  async function pchAcquireGps() {
+  // Place/time-zone fields of a GPS loc from the reverse-geocode result (shared by the normal and the fast path).
+  function pchGpsLocFrom(lat, lon, geo) {
+    const india = geo.country === 'IN';                        // every Indian location uses IST
+    let iana = india ? PCH_IST : '';
+    if (!iana) { try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { iana = ''; } }
+    return { lat: lat, lon: lon, name: LM_GPS_NAME, place: geo.place, state: geo.state, mode: 'gps', iana: iana, tz: india ? 330 : -new Date().getTimezoneOffset(), country: geo.country };
+  }
+  // opts.fast (user just gave consent: toggle / Change card): don't wait for the place-name lookup. The Panchang only
+  // needs the coordinates and the time zone, which come from the device clock (same result as the lookup gives for
+  // India); the lookup runs in the background as loc.geoP and pchGpsRefine fills in the place name / state afterwards.
+  async function pchAcquireGps(opts) {
     if (!navigator.geolocation) throw { kind: 'unavailable' };
     if (window.isSecureContext === false) throw { kind: 'insecure' };
     let pos;
     try { pos = await pchGetPosition(); } catch (err) { throw { kind: 'position', code: err && err.code }; }
     const lat = pos && pos.coords ? pos.coords.latitude : NaN, lon = pos && pos.coords ? pos.coords.longitude : NaN;
     if (!pchValidCoords(lat, lon)) throw { kind: 'invalid' };
+    if (opts && opts.fast) {
+      let zoneIN = false; try { zoneIN = !!pchGeoFromDeviceZone(); } catch (e) { zoneIN = false; }
+      const loc = pchGpsLocFrom(lat, lon, { country: zoneIN ? 'IN' : '', state: '', place: '' });
+      loc.geoP = pchReverseGeocode(lat, lon).then(function (g) { return pchGpsLocFrom(lat, lon, g); }).catch(function () { return null; });
+      return loc;
+    }
     let geo;
     try { geo = await pchReverseGeocode(lat, lon); } catch (err) { throw { kind: 'geocode' }; }
-    const india = geo.country === 'IN';                        // every Indian location uses IST
-    let iana = india ? PCH_IST : '';
-    if (!iana) { try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { iana = ''; } }
-    return { lat: lat, lon: lon, name: LM_GPS_NAME, place: geo.place, state: geo.state, mode: 'gps', iana: iana, tz: india ? 330 : -new Date().getTimezoneOffset(), country: geo.country };
+    return pchGpsLocFrom(lat, lon, geo);
+  }
+
+  // After a fast GPS apply: once the place lookup answers, add the place name / state (and correct the time zone if the
+  // lookup disagrees with the device clock) — silently, and only if that same GPS fix is still the one on screen.
+  function pchGpsRefine(loc) {
+    if (!loc || !loc.geoP) return;
+    loc.geoP.then(function (full) {
+      if (!full || PCH.name !== LM_GPS_NAME || PCH.lat !== loc.lat || PCH.lon !== loc.lon) return;
+      if (full.place === (PCH.place || '') && full.state === (PCH.state || '') && full.tz === PCH.tzOffsetMin) return;
+      pchApplyGpsLocation(full);                              // re-saves the fix with the place and recalculates
+    });
   }
 
   // Step 5-8: make the GPS place current, calculate and verify the Panchang loaded, then save the success.
@@ -1884,8 +1913,14 @@
       if (prev.lat !== null) pchRunCalculation();             // put the previous place's Panchang back on screen
       return false;
     }
+    pchSaveGpsFix(loc);
+    return true;
+  }
+  // Save a GPS fix as the current place (PCH must already hold it).
+  function pchSaveGpsFix(loc) {
     pchLocWrite({
       gps_location_successfully_used: true,
+      gps_consent_withdrawn: false,                           // consent given again (Change card: ticked box + OK)
       current_location_source: 'gps',
       gps_permission_status: 'granted',
       last_successful_gps_coordinates: { lat: loc.lat, lon: loc.lon, place: loc.place || '', state: loc.state || '', iana: PCH.iana || loc.iana || '', tz: PCH.tzOffsetMin, ts: Date.now() },
@@ -1893,8 +1928,49 @@
     });
     pchGpsRetryStop();                                        // a real fix is on screen: nothing left to retry
     pchGpsLocState = 'available';
-    return true;
   }
+
+  /* ── GPS consent (Account Settings → Data & Privacy toggle) ──
+     On  = consent given and a GPS place saved. Turning it on never reads GPS directly: it opens the Change card with
+           GPS picked, where the person ticks the consent box and taps OK (the same path as everywhere else).
+     Off = withdraw: stop all background GPS, delete the saved GPS coordinates from this device, and move the Panchang
+           to the last manual place (or the default, Beawar). The OS / browser permission itself can only be revoked
+           in the device settings. */
+  window.pchGpsConsentOn = function () {
+    const s = pchLocRead();
+    return !s.gps_consent_withdrawn && !!s.last_successful_gps_coordinates;
+  };
+  window.pchGpsConsentWithdraw = async function () {
+    pchGpsRetryStop();
+    pchGpsLocState = 'idle';
+    const m = pchLocRead().last_manual_location;
+    pchLocWrite({ gps_consent_withdrawn: true, last_successful_gps_coordinates: null, current_location_source: m ? 'manual' : 'default', manual_location_launch_counter: 0 });
+    const loc = m ? { lat: m.lat, lon: m.lon, name: m.name, state: m.state, iana: m.iana, tz: 330 } : PCH_DEFAULT_LOC;
+    if (PCH.name === LM_GPS_NAME || PCH.lat === null) {
+      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = loc.name; PCH.place = loc.name; PCH.state = loc.state || '';
+      PCH.iana = loc.iana === PCH_IST ? PCH_IST : '';
+      PCH.tzOffsetMin = PCH.iana ? 330 : (loc.tz || 330);
+      try { await pchRunCalculation(); } catch (e) { /* the page shows its own error status */ }
+    }
+    return PCH.name;
+  };
+  // Toggle turned on with the consent box ticked: read GPS now (the OS dialog may appear) and switch the Panchang to it.
+  // Resolves { ok: true, place } or { ok: false, msg }. Nothing is saved unless the whole GPS flow succeeds.
+  window.pchGpsConsentGrant = async function () {
+    let loc;
+    try {
+      loc = await pchAcquireGps({ fast: true });
+    } catch (e) {
+      if (e && e.kind === 'position' && e.code === 1) pchLocWrite({ gps_permission_status: 'denied' });
+      else if (e && e.kind === 'unavailable') pchLocWrite({ gps_permission_status: 'unavailable' });
+      return { ok: false, msg: pchGpsFailMsg(e) };
+    }
+    pchBusy.show('sun', 'वर्तमान GPS स्थान के लिए पंचांग तैयार हो रहा है');
+    const ok = await pchApplyGpsLocation(loc);               // saves the fix and clears gps_consent_withdrawn
+    if (!ok) { pchBusy.hide(true); return { ok: false, msg: pchGpsFailMsg({ kind: 'calc' }) }; }
+    pchGpsRefine(loc);                                        // place name / state follow in the background
+    return { ok: true, place: loc.place || '' };
+  };
 
   /* ── GPS retry (permission granted, but no fix yet or a stale one) ──
      Never opens a permission dialog; only runs while the Permissions API says "granted". It retries with growing
@@ -1930,6 +2006,7 @@
   async function pchGpsTry() {
     pchGpsRetryTimer = null;
     if (!pchGpsPending || pchGpsTrying || document.hidden) return;   // hidden: the visibility trigger resumes it
+    if (pchLocRead().gps_consent_withdrawn) { pchGpsRetryStop(); return; }   // consent withdrawn: no background GPS
     pchGpsTrying = true; pchGpsLocState = 'loading';
     try {
       const perm = await pchGpsPermState();
@@ -1965,7 +2042,8 @@
       st.onchange = function () {
         pchLocWrite({ gps_permission_status: st.state });
         if (st.state === 'granted') {
-          if (pchLocRead().current_location_source !== 'manual' && !LM.gpsBusy) { pchGpsPending = true; pchGpsFailed = false; pchGpsKick(); }
+          const ls = pchLocRead();
+          if (ls.current_location_source !== 'manual' && !ls.gps_consent_withdrawn && !LM.gpsBusy) { pchGpsPending = true; pchGpsFailed = false; pchGpsKick(); }
         } else if (st.state === 'denied') pchGpsRetryStop();
       };
     } catch (e) { /* ignore */ }
@@ -2216,7 +2294,7 @@
     lmRender();
     let loc;
     try {
-      loc = await pchAcquireGps();
+      loc = await pchAcquireGps({ fast: true });
     } catch (e) {
       if (e && e.kind === 'position' && e.code === 1) pchLocWrite({ gps_permission_status: 'denied' });
       else if (e && e.kind === 'unavailable') pchLocWrite({ gps_permission_status: 'unavailable' });
@@ -2227,8 +2305,24 @@
       return;
     }
     if (tok !== LM.gpsTok || !LM.d) return;
-    pchBusy.show('sun', 'वर्तमान GPS स्थान के लिए पंचांग तैयार हो रहा है');
     const dtChanged = lmDTSig() !== LM.initDT;
+    if (dtChanged && pchCal.open) {
+      // A date / time was also picked in this card: switch to the GPS place WITHOUT calculating, then apply the picked
+      // date & time, which runs the one calculation for both together (the same way a manually chosen city is applied).
+      // So the Panchang never shows the GPS place with the old date / time in between.
+      const draft = LM.d;
+      LM.gpsBusy = false;
+      PCH.lat = loc.lat; PCH.lon = loc.lon; PCH.name = LM_GPS_NAME; PCH.place = loc.place || ''; PCH.state = loc.state || '';
+      PCH.iana = loc.iana === PCH_IST ? PCH_IST : '';
+      PCH.tzOffsetMin = loc.tz || 330;
+      pchSaveGpsFix(loc);
+      pchHideLocationSection();                               // closes the card and drops the draft
+      pchSetStatus('');
+      lmApplyDateTime(draft);
+      pchGpsRefine(loc);                                      // place name / state follow in the background
+      return;
+    }
+    pchBusy.show('sun', 'वर्तमान GPS स्थान के लिए पंचांग तैयार हो रहा है');
     const ok = await pchApplyGpsLocation(loc);
     if (tok !== LM.gpsTok || !LM.d) return;
     LM.gpsBusy = false;
@@ -2238,10 +2332,9 @@
       pchSetStatus(pchGpsFailMsg({ kind: 'calc' }), true);
       return;
     }
-    const draft = LM.d;
+    pchGpsRefine(loc);                                        // place name / state follow in the background
     pchHideLocationSection();                                 // closes the card and drops the draft
     pchSetStatus('');
-    if (dtChanged && pchCal.open) lmApplyDateTime(draft);     // a different date / time chosen in the same card
   }
 
   /* ── manual search (Open-Meteo geocoding) ── */
@@ -2553,7 +2646,7 @@
   // Names that ride along on a masa|paksha|tithi key (same day-picking rule as that key).
   const PCH_VRAT_EXTRA = {
     'कार्तिक|कृष्ण|13': ['धन्वंतरि जयंती', 'यम दीपम'],
-    'कार्तिक|कृष्ण|15': ['लक्ष्मी पूजा'],
+    'कार्तिक|कृष्ण|15': ['लक्ष्मी पूजा', 'काली पूजा (पश्चिम बंगाल)'],
     'कार्तिक|शुक्ल|1': ['अन्नकूट', 'बलि प्रतिपदा', 'गुजराती नव वर्ष', 'जैन नववर्ष (वीर निर्वाण संवत {VNS})'],
     'कार्तिक|शुक्ल|2': ['यम द्वितीया', 'चित्रगुप्त पूजा'],
     'कार्तिक|शुक्ल|5': ['लाभ पंचमी'],
@@ -2563,30 +2656,31 @@
     'कार्तिक|शुक्ल|11': ['भीष्म पंचक प्रारंभ'],
     'कार्तिक|शुक्ल|12': ['तुलसी विवाह'],
     'कार्तिक|शुक्ल|14': ['वैकुंठ चतुर्दशी'],
-    'कार्तिक|शुक्ल|15': ['गुरु नानक जयंती'],
+    'कार्तिक|शुक्ल|15': ['गुरु नानक जयंती', 'पुष्कर मेला (मुख्य स्नान)', 'सोनपुर मेला प्रारंभ (बिहार)', 'गढ़मुक्तेश्वर गंगा मेला (उत्तर प्रदेश)'],
     'मार्गशीर्ष|शुक्ल|5': ['विवाह पंचमी'],
     'मार्गशीर्ष|शुक्ल|6': ['चंपा षष्ठी', 'स्कंद षष्ठी'],
     'मार्गशीर्ष|शुक्ल|11': ['गीता जयंती'],
     'मार्गशीर्ष|शुक्ल|12': ['मत्स्य द्वादशी'],
     'मार्गशीर्ष|शुक्ल|15': ['दत्तात्रेय जयंती', 'अन्नपूर्णा जयंती'],
     'पौष|शुक्ल|7': ['गुरु गोबिंद सिंह जयंती'],
-    'पौष|शुक्ल|15': ['शाकंभरी पूर्णिमा'],
+    'पौष|शुक्ल|15': ['शाकंभरी पूर्णिमा', 'माघ मेला प्रारंभ (प्रयागराज)'],
     'माघ|कृष्ण|4': ['सकट चौथ'],
     'माघ|कृष्ण|15': ['मौनी अमावस्या'],
     'माघ|शुक्ल|1': ['माघ गुप्त नवरात्रि प्रारंभ'],
     'माघ|शुक्ल|4': ['माघी गणेश जयंती'],
     'माघ|शुक्ल|7': ['रथ सप्तमी', 'नर्मदा जयंती'],
     'माघ|शुक्ल|8': ['भीष्म अष्टमी'],
-    'माघ|शुक्ल|15': ['गुरु रविदास जयंती'],
+    'माघ|शुक्ल|15': ['गुरु रविदास जयंती', 'बाणेश्वर मेला (डूंगरपुर, राजस्थान)'],
     'फाल्गुन|कृष्ण|8': ['जानकी जयंती'],
     'फाल्गुन|शुक्ल|2': ['फुलेरा दूज'],
     'फाल्गुन|शुक्ल|8': ['अन्नपूर्णा अष्टमी', 'होलाष्टक प्रारंभ'],
     'फाल्गुन|शुक्ल|12': ['नृसिंह द्वादशी'],
-    'फाल्गुन|शुक्ल|11': ['रंगभरी एकादशी'],
+    'फाल्गुन|शुक्ल|11': ['रंगभरी एकादशी', 'खाटू श्याम लक्खी मेला (मुख्य दिन)'],
+    'फाल्गुन|शुक्ल|9': ['लठमार होली (बरसाना, मथुरा)'],
     'फाल्गुन|शुक्ल|15': ['लक्ष्मी जयंती'],
     'चैत्र|शुक्ल|1': ['उगादी', 'हिंदू नववर्ष (विक्रम संवत {SAMVAT})'],
     'चैत्र|शुक्ल|3': ['गौरी पूजा', 'गणगौर', 'मत्स्य जयंती'],
-    'चैत्र|शुक्ल|8': ['महाअष्टमी (दुर्गा अष्टमी)'],
+    'चैत्र|शुक्ल|8': ['महाअष्टमी (दुर्गा अष्टमी)', 'कैला देवी लक्खी मेला (करौली, राजस्थान)'],
     'चैत्र|शुक्ल|9': ['स्वामी नारायण जयंती'],
     'चैत्र|कृष्ण|7': ['शीतला सप्तमी'],
     'चैत्र|कृष्ण|8': ['शीतला अष्टमी', 'बसोड़ा'],
@@ -2598,7 +2692,7 @@
     'वैशाख|शुक्ल|15': ['बुद्ध पूर्णिमा', 'कूर्म जयंती'],
     'ज्येष्ठ|कृष्ण|1': ['नारद जयंती'],
     'ज्येष्ठ|कृष्ण|15': ['वट सावित्री व्रत', 'शनि जयंती'],
-    'ज्येष्ठ|शुक्ल|15': ['कबीरदास जयंती'],
+    'ज्येष्ठ|शुक्ल|15': ['कबीरदास जयंती', 'देव स्नान पूर्णिमा (पुरी, ओडिशा)'],
     'आषाढ़|शुक्ल|1': ['आषाढ़ गुप्त नवरात्रि प्रारंभ'],
     'आषाढ़|शुक्ल|11': ['चातुर्मास प्रारंभ'],
     'आषाढ़|शुक्ल|15': ['व्यास पूजा'],
@@ -2608,7 +2702,9 @@
     'भाद्रपद|कृष्ण|4': ['बहुला चौथ'],
     'भाद्रपद|कृष्ण|15': ['पोला', 'पिठोरी अमावस्या'],
     'भाद्रपद|शुक्ल|3': ['वराह जयंती'],
+    'भाद्रपद|शुक्ल|2': ['बाबा रामदेव जयंती', 'रामदेवरा मेला प्रारंभ'],
     'भाद्रपद|शुक्ल|5': ['ऋषि पंचमी'],
+    'भाद्रपद|शुक्ल|10': ['तेजा दशमी (राजस्थान)'],
     'भाद्रपद|शुक्ल|8': ['राधा अष्टमी', 'महालक्ष्मी व्रत प्रारंभ'],
     'भाद्रपद|शुक्ल|12': ['वामन जयंती'],
     'भाद्रपद|शुक्ल|14': ['अनंत चतुर्दशी', 'गणेश विसर्जन'],
@@ -2617,6 +2713,7 @@
     'आश्विन|शुक्ल|1': ['घटस्थापना'],
     'आश्विन|शुक्ल|5': ['उपांग ललिता व्रत'],
     'आश्विन|शुक्ल|10': ['शारदीय नवरात्रि पारण'],
+    'आश्विन|शुक्ल|8': ['सद्दुला बतुकम्मा (तेलंगाना)'],
     'आश्विन|शुक्ल|15': ['वाल्मीकि जयंती'],
     'चैत्र|शुक्ल|6': ['यमुना छठ'],
     'ज्येष्ठ|शुक्ल|9': ['महेश नवमी'],
@@ -2681,7 +2778,7 @@
     PCH_R({ id: 'काली-चौदस', sep: true, name: 'काली चौदस', masa: 'कार्तिक', paksha: 'कृष्ण', tithi: 14, basis: 'nishita', kaal: 'महा-निशीथ काल', vyapti: 'चतुर्दशी मध्यरात्रि में', special: 'नरक चतुर्दशी / रूप चौदस से अलग; हनुमान पूजा इसी रात', select: 'अधिक निशीथ-व्याप्ति', pri: 1, puja: 'निशीथ ±24 मिनट' }),
     PCH_R({ id: 'कालभैरव', sep: true, name: 'कालभैरव जयंती', masa: 'मार्गशीर्ष', paksha: 'कृष्ण', tithi: 8, basis: 'pradosh', kaal: 'प्रदोष काल', vyapti: 'अष्टमी प्रदोष में', select: 'दोनों दिन प्रदोष में अष्टमी हो तो पहला दिन', pri: 0, puja: 'प्रदोष ∩ तिथि', firstTouch: true }),
     PCH_R({ id: 'शरद-कोजागरी', sep: true, name: 'शरद पूर्णिमा, कोजागरी पूजा', masa: 'आश्विन', paksha: 'शुक्ल', tithi: 15, basis: 'nishita', kaal: 'निशीथ काल (रात्रि)', vyapti: 'पूर्णिमा मध्यरात्रि में (कोजागर व्रत / खीर चाँदनी में)', special: 'वाल्मीकि जयंती / आश्विन पूर्णिमा (स्नान-दान) अलग — सूर्योदय आधारित, इसलिए अगले दिन भी हो सकती है', select: 'अधिक निशीथ-व्याप्ति', pri: 0, puja: 'निशीथ ±24 मिनट' }),
-    PCH_R({ id: 'सर्वपितृ', sep: true, name: 'सर्व पितृ अमावस्या, महालया अमावस्या', masa: 'आश्विन', paksha: 'कृष्ण', tithi: 15, basis: 'aparahna', kaal: 'अपराह्न काल (श्राद्ध)', vyapti: 'अमावस्या अपराह्न में', special: 'श्राद्ध: कुतुप / रौहिण मुहूर्त → अपराह्न', select: 'अधिक अपराह्न-व्याप्ति', pri: 0, puja: 'अपराह्न ∩ तिथि' }),
+    PCH_R({ id: 'सर्वपितृ', sep: true, name: 'सर्व पितृ अमावस्या, महालया अमावस्या, बतुकम्मा प्रारंभ (तेलंगाना)', masa: 'आश्विन', paksha: 'कृष्ण', tithi: 15, basis: 'aparahna', kaal: 'अपराह्न काल (श्राद्ध)', vyapti: 'अमावस्या अपराह्न में', special: 'श्राद्ध: कुतुप / रौहिण मुहूर्त → अपराह्न', select: 'अधिक अपराह्न-व्याप्ति', pri: 0, puja: 'अपराह्न ∩ तिथि' }),
     PCH_R({ id: 'दर्श', sep: true, name: 'दर्श अमावस्या', masa: '*', paksha: 'कृष्ण', tithi: 15, basis: 'aparahna', kaal: 'अपराह्न काल (पितृ तर्पण)', vyapti: 'अमावस्या अपराह्न में', special: 'सूर्योदय-अमावस्या (स्नान/दान) से अलग दिन हो सकता है; दीपावली-अमावस्या अलग नियम से', select: 'अधिक अपराह्न-व्याप्ति', pri: 2, puja: 'अपराह्न ∩ तिथि', exclude: function (st) { return !!VRAT_TYOHAR_MAP[st.masa + '|कृष्ण|15']; } }),
     // ── generic rule records (parameters used by the engine; not day-pickers) ─────────────────────────
     PCH_R({ id: 'EKADASHI', generic: true, name: 'एकादशी (सभी)', masa: '*', paksha: '*', tithi: 11, basis: 'udaya', kaal: 'सूर्योदय', vyapti: 'एकादशी सूर्योदय पर (स्मार्त: दोनों दिन हो तो पहला दिन)',
@@ -2703,7 +2800,7 @@
   const PCH_SANKRANTI = [
     ['मेष', 'मेष संक्रांति, बैसाखी'], ['वृषभ', 'वृषभ संक्रांति'], ['मिथुन', 'मिथुन संक्रांति'], ['कर्क', 'कर्क संक्रांति'],
     ['सिंह', 'सिंह संक्रांति'], ['कन्या', 'कन्या संक्रांति, विश्वकर्मा पूजा'], ['तुला', 'तुला संक्रांति'], ['वृश्चिक', 'वृश्चिक संक्रांति'],
-    ['धनु', 'धनु संक्रांति'], ['मकर', 'मकर संक्रांति (पोंगल, उत्तरायण, माघ बिहू)'], ['कुम्भ', 'कुंभ संक्रांति'], ['मीन', 'मीन संक्रांति']
+    ['धनु', 'धनु संक्रांति'], ['मकर', 'मकर संक्रांति (पोंगल, उत्तरायण, माघ बिहू), गंगासागर मेला'], ['कुम्भ', 'कुंभ संक्रांति'], ['मीन', 'मीन संक्रांति']
   ];
   // Fixed civil-date observances (month, day, name)
   const PCH_FIXED_DAYS = [
@@ -2712,6 +2809,13 @@
   ];
   // Eclipses: instant of greatest eclipse (UTC). The civil date shown is that instant in the user's own
   // time zone. Whether it is visible from a given place is not worked out here.
+  // Simhastha Kumbh 2027, Nashik–Trimbakeshwar (Maharashtra govt schedule; flag hoisting 31 Oct 2026, ends 24 Jul 2028).
+  const PCH_KUMBH_SNAN = [
+    [2027, 8, 2, 'सिंहस्थ कुंभ — प्रथम अमृत स्नान (नासिक-त्र्यंबकेश्वर)'],
+    [2027, 8, 31, 'सिंहस्थ कुंभ — द्वितीय अमृत स्नान (नासिक-त्र्यंबकेश्वर)'],
+    [2027, 9, 11, 'सिंहस्थ कुंभ — तृतीय अमृत स्नान (नासिक)'],
+    [2027, 9, 12, 'सिंहस्थ कुंभ — तृतीय अमृत स्नान (त्र्यंबकेश्वर)']
+  ];
   const PCH_ECLIPSES = [
     // Solar rows carry a 3rd item: rough geographic zone [lonW, lonE, latS, latN] where at least a partial eclipse is seen
     // (NASA maps: 6 Feb 2027 – S. America / S. Atlantic / W & S Africa / Antarctica; 2 Aug 2027 – Europe, Africa, Middle East; India is outside).
@@ -2996,7 +3100,7 @@
     const srK = pchApproxSunriseSetMin(y, m, d + off, tz), riseK = jdAt(off, srK.rise), dayK = (srK.set - srK.rise) / 1440;
     const dw = pchTithiSpanAround(sp.end + 1 / 1440);                    // the Dwadashi that follows
     const hv = dw.start + (dw.end - dw.start) * P.hariVasaraFrac;       // Hari Vasara ends
-    let start = Math.max(riseK, hv), kind = 'पारण समय (अगले दिन)';
+    let start = Math.max(riseK, hv), kind = 'पारण समय';
     let end = Math.min(dw.end, riseK + dayK * (start <= riseK + dayK * P.pratahFrac ? P.pratahFrac : P.madhyahnaFrac));
     if (dw.end <= riseK) { kind = 'पारण (द्वादशी सूर्योदय से पहले समाप्त — स्थानीय पंचांग देखें)'; start = riseK; end = riseK + dayK * P.pratahFrac; }
     else if (end <= start) return;
@@ -3274,6 +3378,8 @@
       text = text.replace(/(^|, )प्रदोष व्रत/, '$1' + PCH_PRADOSH_WD[dow] + ' प्रदोष व्रत');
       const plainKey = String(h.key).indexOf('#') < 0 && String(h.key).indexOf('@') < 0;
       if (plainKey && h.snap && h.snap.pakshaShort === 'कृष्ण' && h.snap.tithiNum === 15 && dow === 1) text += ', सोमवती अमावस्या';
+      // वैकुंठ एकादशी (South India): the Shukla Ekadashi that falls while the Sun is in sidereal धनु (Dhanurmasa) — usually Mokshada or Pausha Putrada
+      if (plainKey && h.snap && h.snap.pakshaShort === 'शुक्ल' && h.snap.tithiNum === 11 && h.snap.sun !== undefined && getSuryaRashi(h.snap.sun, h.snap.jd) === 'धनु') text += ', वैकुंठ एकादशी';
       // lead name: festivals (0) first, then named vrats (1), then monthly minor vrats (2)
       const tn = h.snap && h.snap.tithiNum;
       const pri = h.pri !== undefined ? h.pri
@@ -3338,7 +3444,7 @@
     for (let d = 0; d <= daysAhead; d++) {
       const c = new Date(Date.UTC(y, m, baseDay + d));
       PCH_FIXED_DAYS.forEach(function (f) {
-        if (c.getUTCMonth() + 1 === f[0] && c.getUTCDate() === f[1]) { const e = entryFor(c); e.labels.push(f[2]); e.pris.push(0); pchAddTithi(e, f[2], pchSunriseJDOn(c, tz)); }
+        if (c.getUTCMonth() + 1 === f[0] && c.getUTCDate() === f[1]) { const e = entryFor(c); e.labels.push(f[2]); e.pris.push(0); }   // civil-date event: no Tithi line of its own (shown only if a tithi-based event shares the day)
       });
     }
     // Nanakshahi New Year (1 Chet) — its own calendar, NOT the Hindu panchang. Date per year from
@@ -3347,9 +3453,39 @@
       const c = new Date(Date.UTC(y, m, baseDay + d));
       const ny = pchNanakshahiDate(c.getUTCFullYear());
       if (c.getUTCMonth() + 1 === ny[0] && c.getUTCDate() === ny[1]) {
-        const e = entryFor(c); e.labels.push('नानकशाही नववर्ष संवत ' + (c.getUTCFullYear() - 1468) + ' (सिख)'); e.pris.push(0); pchAddTithi(e, 'नानकशाही नववर्ष', pchSunriseJDOn(c, tz));
+        const e = entryFor(c); e.labels.push('नानकशाही नववर्ष संवत ' + (c.getUTCFullYear() - 1468) + ' (सिख)'); e.pris.push(0);   // own calendar: no Tithi line of its own
       }
     }
+    // श्रावण सोमवार / मंगला गौरी व्रत — every Monday / Tuesday of (Purnimant) Shravan, numbered within the month.
+    // The month is read at local sunrise of each day, the same way the rest of the list reads it.
+    const shravanAt = function (c) {
+      const sr = pchApproxSunriseSetMin(c.getUTCFullYear(), c.getUTCMonth(), c.getUTCDate(), tz);
+      return pchPanchangSnapshotAt(julianDay(new Date(c.getTime() + (sr.rise - tz) * 60000))).masa === 'श्रावण';
+    };
+    for (let d = 0; d <= daysAhead; d++) {
+      const c = new Date(Date.UTC(y, m, baseDay + d)), dow = c.getUTCDay();
+      if ((dow !== 1 && dow !== 2) || !shravanAt(c)) continue;
+      let n = 1;
+      for (let k = 7; k <= 35 && shravanAt(new Date(c.getTime() - k * 86400000)); k += 7) n++;
+      const ord = ['पहला', 'दूसरा', 'तीसरा', 'चौथा', 'पाँचवाँ', 'छठा'][n - 1] || (n + 'वाँ');
+      const name = dow === 1 ? 'श्रावण सोमवार व्रत' : 'मंगला गौरी व्रत';
+      const e = entryFor(c); e.labels.push(name + ' (' + ord + ')'); e.pris.push(1);
+      if (!(e.tithis && e.tithis.length)) pchAddTithi(e, name, pchSunriseJDOn(c, tz));   // weekday vrat: the day's tithi only if no other event shows one
+    }
+    // लठमार होली, नंदगाँव — always the day after Barsana's (a short Dashami can otherwise land on the same civil day).
+    Object.keys(byDate).forEach(function (k) {
+      const e0 = byDate[k];
+      if (!e0.labels.some(function (t) { return t.indexOf('लठमार होली (बरसाना') >= 0; })) return;
+      const c = new Date(e0.dateObj.getTime() + 86400000);
+      if (!inRange(c.getTime())) return;
+      const e = entryFor(c); e.labels.push('लठमार होली (नंदगाँव, मथुरा)'); e.pris.push(0); pchAddTithi(e, 'लठमार होली (नंदगाँव)', pchSunriseJDOn(c, tz));
+    });
+    // सिंहस्थ कुंभ (Nashik–Trimbakeshwar) — Amrit Snan dates as announced by the Maharashtra government (hand-entered).
+    PCH_KUMBH_SNAN.forEach(function (k) {
+      const c = new Date(Date.UTC(k[0], k[1] - 1, k[2]));
+      if (!inRange(c.getTime())) return;
+      const e = entryFor(c); e.labels.push(k[3]); e.pris.push(0); pchAddTithi(e, 'सिंहस्थ कुंभ', pchSunriseJDOn(c, tz));
+    });
     // Eclipses — civil date of the greatest-eclipse instant in the user's own time zone
     PCH_ECLIPSES.forEach(function (ec) {
       const t = new Date(ec[0]);
@@ -3412,7 +3548,7 @@
       const ok = pchNanakshahiDate(y)[2];
       note = ok ? 'SGPC नानकशाही जन्तरी के अनुसार।' : 'Provisional — इस वर्ष की SGPC जन्तरी से सत्यापन बाकी है; 14 मार्च (1 चेत) का मानक नानकशाही नियम लिया गया है।';
     }
-    return '<div class="vrat-meta">' + rows.map(function (r) { return '<div><b>' + r[0] + ':</b> ' + r[1] + '</div>'; }).join('')
+    return '<div class="vrat-meta"><div class="vrat-meta-title">' + info.key + '</div>' + rows.map(function (r) { return '<div><b>' + r[0] + ':</b> ' + r[1] + '</div>'; }).join('')
       + (note ? '<div class="vrat-meta-note">' + note + '</div>' : '') + '</div>';
   }
 
@@ -3446,6 +3582,14 @@
     }).join('');
   }
 
+  // Short tithi for the brackets after event names: "शु. द्वा.", "कृ. च."; पूर्णिमा / अमावस्या need no paksha ("पू.", "अमा.").
+  const PCH_TITHI_SHORT = ['प्र.','द्वि.','तृ.','च.','पं.','ष.','स.','अ.','न.','द.','ए.','द्वा.','त्र.','चतु.'];
+  function pchTithiShort(idx) {
+    if (idx === 14) return 'पू.';
+    if (idx === 29) return 'अमा.';
+    return (idx < 15 ? 'शु. ' : 'कृ. ') + PCH_TITHI_SHORT[idx % 15];
+  }
+
   // "20 दिस 8:15 PM - 21 दिस 5:36 PM" (tithi begins - tithi ends) — base tithi span, shown apart from the special kaals above.
   function pchVratTithiHTML(ev) {
     const ts = ev.tithis || [];
@@ -3456,9 +3600,9 @@
       return l.getUTCDate() + ' ' + MONTH_NAMES_HI[l.getUTCMonth()].slice(0, 3) + ' ' + ((h % 12) || 12) + ':' + pad2(l.getUTCMinutes()) + (h >= 12 ? ' PM' : ' AM');
     };
     return ts.map(function (t) {
-      const who = ts.length > 1 ? t.of.join(', ') + ' (' + (t.idx < 15 ? 'शुक्ल ' : 'कृष्ण ') + t.name + ') · ' : '';
+      const who = ts.length > 1 ? t.of.join(', ') + ' (' + pchTithiShort(t.idx) + ') · ' : '';
       return '<div class="vrat-tithi"><span class="vrat-tithi-ico" aria-hidden="true">☾</span><span>' + who
-        + 'तिथि ' + fmt(t.start) + ' - ' + fmt(t.end) + '</span></div>';
+        + 'तिथि: ' + fmt(t.start) + ' - ' + fmt(t.end) + '</span></div>';
     }).join('');
   }
 
@@ -3478,17 +3622,50 @@
     return pchLivePill(live ? 'अभी' : 'आज', '');
   }
 
+  // Fairs and regional observances: place + a short note, shown when the item is tapped (same panel as New Year).
+  // key = text matched in the item's label; one item can carry several (e.g. Kartik Purnima's three fairs).
+  const PCH_EVENT_INFO = [
+    { key: 'पुष्कर मेला', title: 'पुष्कर मेला', place: 'पुष्कर, अजमेर (राजस्थान)', note: 'कार्तिक शुक्ल एकादशी से कार्तिक पूर्णिमा तक चलने वाला मेला। पूर्णिमा पर पुष्कर सरोवर का स्नान सबसे प्रमुख है; ब्रह्मा मंदिर के दर्शन और साथ में ऊँट व पशु मेला भी लगता है।' },
+    { key: 'सोनपुर मेला', title: 'सोनपुर (हरिहर क्षेत्र) मेला', place: 'सोनपुर, सारण (बिहार) — गंगा-गंडक संगम', note: 'कार्तिक पूर्णिमा के स्नान से शुरू होकर लगभग एक माह चलता है। हरिहरनाथ मंदिर के दर्शन होते हैं; यह एशिया के सबसे बड़े पशु मेलों में गिना जाता है।' },
+    { key: 'गढ़मुक्तेश्वर', title: 'गढ़मुक्तेश्वर गंगा मेला', place: 'गढ़मुक्तेश्वर, हापुड़ (उत्तर प्रदेश) — गंगा तट', note: 'कार्तिक पूर्णिमा पर गंगा स्नान का बड़ा मेला; इससे पहले के कुछ दिनों में श्रद्धालु गंगा तट पर डेरा डालते हैं और दीपदान करते हैं।' },
+    { key: 'गंगासागर मेला', title: 'गंगासागर मेला', place: 'सागर द्वीप, दक्षिण 24 परगना (पश्चिम बंगाल) — गंगा और बंगाल की खाड़ी का संगम', note: 'मकर संक्रांति पर संगम में स्नान और कपिल मुनि आश्रम के दर्शन होते हैं। कुंभ के बाद देश के सबसे बड़े स्नान-मेलों में से एक।' },
+    { key: 'माघ मेला', title: 'माघ मेला', place: 'त्रिवेणी संगम, प्रयागराज (उत्तर प्रदेश)', note: 'पौष पूर्णिमा से महाशिवरात्रि तक चलता है; इस अवधि में श्रद्धालु संगम तट पर कल्पवास करते हैं। मुख्य स्नान: मकर संक्रांति, मौनी अमावस्या, वसंत पंचमी और माघी पूर्णिमा।' },
+    { key: 'बाणेश्वर मेला', title: 'बाणेश्वर मेला', place: 'बाणेश्वर धाम, डूंगरपुर (राजस्थान) — सोम, माही व जाखम नदियों का संगम', note: 'माघ शुक्ल एकादशी से माघ पूर्णिमा तक; पूर्णिमा मुख्य दिन है। भील व अन्य आदिवासी समुदायों का सबसे बड़ा मेला, संगम स्नान और बाणेश्वर महादेव की पूजा।' },
+    { key: 'खाटू श्याम', title: 'खाटू श्याम लक्खी मेला', place: 'खाटू, सीकर (राजस्थान)', note: 'फाल्गुन शुक्ल पक्ष में कई दिन चलता है; एकादशी मुख्य दिन है। श्रद्धालु निशान लेकर पैदल यात्रा करते हैं और बाबा श्याम के दर्शन करते हैं।' },
+    { key: 'रामदेवरा मेला', title: 'रामदेवरा मेला', place: 'रामदेवरा (रुणिचा), जैसलमेर (राजस्थान)', note: 'भाद्रपद शुक्ल द्वितीया (बाबा रामदेव जयंती) से एकादशी तक। बाबा रामदेव की समाधि के दर्शन के लिए लाखों पदयात्री आते हैं; सभी समुदायों में पूजनीय लोकदेवता।' },
+    { key: 'तेजा दशमी', title: 'तेजा दशमी', place: 'राजस्थान (मुख्य मेले: खरनाल व परबतसर, नागौर)', note: 'लोकदेवता वीर तेजाजी की पूजा का दिन। गाँव-गाँव तेजाजी के थान पर मेले लगते हैं; सर्पदंश से रक्षा की मान्यता है।' },
+    { key: 'कैला देवी', title: 'कैला देवी लक्खी मेला', place: 'कैला देवी मंदिर, करौली (राजस्थान)', note: 'चैत्र नवरात्रि में लगने वाला बड़ा मेला; अष्टमी मुख्य दिन है। श्रद्धालु दूर-दूर से पैदल आते हैं और लांगुरिया गीत गाए जाते हैं।' },
+    { key: 'लठमार होली (बरसाना', title: 'लठमार होली — बरसाना', place: 'बरसाना, मथुरा (उत्तर प्रदेश)', note: 'नंदगाँव के पुरुष बरसाना आते हैं और वहाँ की महिलाएँ लाठियों से उनका स्वागत करती हैं; पुरुष ढाल से बचाव करते हैं। अगले दिन यही उत्सव नंदगाँव में होता है।' },
+    { key: 'लठमार होली (नंदगाँव', title: 'लठमार होली — नंदगाँव', place: 'नंदगाँव, मथुरा (उत्तर प्रदेश)', note: 'बरसाना की लठमार होली के अगले दिन; अब बरसाना के पुरुष नंदगाँव आते हैं और नंदगाँव की महिलाएँ लाठियों से होली खेलती हैं।' },
+    { key: 'काली पूजा', title: 'काली पूजा', place: 'पश्चिम बंगाल, ओडिशा, असम, त्रिपुरा', note: 'कार्तिक अमावस्या की रात (निशीथ काल) में माँ काली की पूजा। प्रायः दीपावली वाले दिन ही होती है; जिस वर्ष अमावस्या निशीथ में अगले दिन पड़े, स्थानीय पंचांग से मिलान करें।' },
+    { key: 'स्नान पूर्णिमा', title: 'देव स्नान पूर्णिमा', place: 'श्री जगन्नाथ मंदिर, पुरी (ओडिशा)', note: 'भगवान जगन्नाथ, बलभद्र व सुभद्रा को स्नान मंडप पर 108 घड़ों के जल से स्नान कराया जाता है। इसके बाद लगभग 15 दिन अनवसर (दर्शन बंद) रहता है, फिर रथ यात्रा होती है।' },
+    { key: 'बतुकम्मा प्रारंभ', title: 'बतुकम्मा', place: 'तेलंगाना', note: 'महालया अमावस्या से दुर्गाष्टमी तक नौ दिन का पुष्प-उत्सव। महिलाएँ मौसमी फूलों से शंकु के आकार का बतुकम्मा सजाती हैं, गोल घेरे में गीत गाती हैं और अंत में उसे जल में प्रवाहित करती हैं।' },
+    { key: 'सद्दुला बतुकम्मा', title: 'सद्दुला बतुकम्मा', place: 'तेलंगाना', note: 'बतुकम्मा उत्सव का अंतिम और सबसे बड़ा दिन (दुर्गाष्टमी)। सबसे बड़ा बतुकम्मा सजाकर जल में प्रवाहित किया जाता है।' },
+    { key: 'सिंहस्थ कुंभ', title: 'सिंहस्थ कुंभ 2027', place: 'रामकुंड, नासिक व कुशावर्त कुंड, त्र्यंबकेश्वर (महाराष्ट्र) — गोदावरी तट', note: 'गुरु के सिंह राशि में होने पर हर 12 वर्ष में होता है। 31 अक्टूबर 2026 को ध्वजारोहण से शुरू होकर 24 जुलाई 2028 तक; अमृत स्नान 2 अगस्त, 31 अगस्त और 11 सितंबर 2027 (त्र्यंबकेश्वर में तृतीय स्नान 12 सितंबर) — महाराष्ट्र सरकार की घोषित तिथियाँ।' },
+    { key: 'श्रावण सोमवार', title: 'श्रावण सोमवार व्रत', place: 'पूरे भारत में', note: 'श्रावण मास के हर सोमवार भगवान शिव का व्रत, जलाभिषेक व पूजा। यहाँ पूर्णिमांत (उत्तर भारतीय) श्रावण माना गया है; अमांत पद्धति वाले क्षेत्रों (महाराष्ट्र, गुजरात, दक्षिण भारत) में श्रावण लगभग 15 दिन बाद शुरू होता है।' },
+    { key: 'मंगला गौरी', title: 'मंगला गौरी व्रत', place: 'पूरे भारत में', note: 'श्रावण मास के हर मंगलवार माँ पार्वती (मंगला गौरी) की पूजा, अखंड सौभाग्य की कामना से। परंपरा से नवविवाहित स्त्रियाँ विवाह के पहले पाँच वर्ष यह व्रत करती हैं।' },
+    { key: 'वैकुंठ एकादशी', title: 'वैकुंठ एकादशी', place: 'दक्षिण भारत (तिरुपति, श्रीरंगम आदि वैष्णव मंदिर)', note: 'धनु सौर मास (धनुर्मास) की शुक्ल एकादशी। मंदिरों में वैकुंठ द्वार (स्वर्ग वासल) खोला जाता है और दर्शन होते हैं; प्रायः यही दिन मोक्षदा या पौष पुत्रदा एकादशी होता है।' }
+  ];
+  function pchEventDetails(ev) {
+    const hits = PCH_EVENT_INFO.filter(function (i) { return ev.label.indexOf(i.key) >= 0; });
+    if (!hits.length) return '';
+    return hits.map(function (i) {
+      return '<div class="vrat-meta"><div class="vrat-meta-title">' + i.title + '</div>'   // always named: the item can carry several events
+        + '<div><b>स्थान:</b> ' + i.place + '</div><div><b>विवरण:</b> ' + i.note + '</div></div>';
+    }).join('');
+  }
+
   // noWin = true: the Panchang-page card omits the काल / समय line (the full Vrat-Tyohar list page keeps it).
   function pchVratItemHTML(ev, noWin) {
     const d = ev.dateObj;
     const dayNum = d.getUTCDate();
     const monthShort = MONTH_NAMES_HI[d.getUTCMonth()].slice(0, 3);
     const weekday = WEEKDAY_NAMES[d.getUTCDay()];
-    const meta = pchNewYearDetails(ev);
+    const meta = ((pchNewYearDetails(ev) || '') + pchEventDetails(ev)) || null;
     return '<div class="vrat-item' + (meta ? ' vrat-has-meta' : '') + '"' + (meta ? ' tabindex="0" role="button" aria-expanded="false"' : '') + '>'
       + '<div class="vrat-date-badge"><span class="vrat-date-num">' + dayNum + '</span><span class="vrat-date-mon">' + monthShort + '</span></div>'
       + '<div class="vrat-info"><div class="vrat-head"><div class="vrat-name">' + ev.label + pchEvTag(ev) + '</div>'
-      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta || '') + '</div>'
+      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta ? '<div class="vrat-more" aria-hidden="true"><span class="vm-show">विवरण देखें ▾</span><span class="vm-hide">विवरण छिपाएँ ▴</span></div>' + meta : '') + '</div>'
       + '</div>';
   }
 
@@ -4811,7 +4988,8 @@
     const diff = dayNo(e) - dayNo(n);
     if (diff <= 0) return fmtTime(endDate, tzMin) + ' तक';
     if (diff === 1) return fmtTime(endDate, tzMin) + ' कल तक';
-    return e.getUTCDate() + ' ' + MONTH_NAMES_HI[e.getUTCMonth()] + ' ' + e.getUTCFullYear() + ' तक';
+    // year only when the transition falls in another year than the viewed date
+    return e.getUTCDate() + ' ' + MONTH_NAMES_HI[e.getUTCMonth()] + (e.getUTCFullYear() !== n.getUTCFullYear() ? ' ' + e.getUTCFullYear() : '') + ' तक';
   }
   function pchToastTak(jd, s) {
     return pchTakText(toDate(jd), s.now, s.tz);
@@ -4977,7 +5155,7 @@
     return [document.getElementById(id), document.getElementById(id.replace(/^pch-/, 'fpch-'))].filter(Boolean);
   }
   // Items whose transition time is not shown on any Panchang UI (their dedicated timeline pages still show it).
-  const PCH_NO_TAK = { 'pch-panchak': 1, 'pch-vinchudo': 1, 'pch-shaka-samvat': 1, 'pch-kali-samvat': 1, 'pch-veer-samvat': 1, 'pch-buddha-samvat': 1 };
+  const PCH_NO_TAK = { 'pch-ayan': 1, 'pch-ritu': 1, 'pch-panchak': 1, 'pch-vinchudo': 1, 'pch-shaka-samvat': 1, 'pch-kali-samvat': 1, 'pch-veer-samvat': 1, 'pch-buddha-samvat': 1 };
   function pchOut(id) {
     return {
       set innerHTML(v) {
@@ -5212,8 +5390,8 @@
         pchKaalBounds = [];
         muhurtList.forEach(function (m) { if (m.start) pchKaalBounds.push(m.start.getTime(), m.end.getTime()); });
         document.getElementById('pch-muhurt-grid').innerHTML = muhurtList.map(m =>
-          '<div class="pch-item ' + m.cls + '"><div class="pch-label">' + m.label + '</div><div class="pch-value">' +
-          (m.start ? (fmtTime(m.start, tz) + ' – ' + fmtTime(m.end, tz) + ((today >= m.start && today < m.end) ? pchLivePill('अभी', m.cls === 'pch-good' ? 'good' : 'bad') : '')) : 'आज नहीं') +
+          '<div class="pch-item ' + m.cls + '"><div class="pch-label">' + m.label + ((m.start && today >= m.start && today < m.end) ? pchLivePill('अभी', m.cls === 'pch-good' ? 'good' : 'bad') : '') + '</div><div class="pch-value">' +
+          (m.start ? (fmtTime(m.start, tz) + ' – ' + fmtTime(m.end, tz)) : 'आज नहीं') +
           '</div></div>'
         ).join('');
       });
@@ -6159,8 +6337,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.6.1';
-var SP_APP_RELEASE_DATE = '02 December 2026';
+var SP_APP_VERSION = 'v3.6.4';
+var SP_APP_RELEASE_DATE = '04 November 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
@@ -6196,7 +6374,51 @@ document.addEventListener('click', function(e) {
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSettings(); });
 
 function showAbout() { showSecondaryPage('page-about'); }
-function showAccountSettings() { showSecondaryPage('page-accountsettings'); }
+function showAccountSettings() { showSecondaryPage('page-accountsettings'); syncGpsConsentUI(); }
+function syncGpsConsentUI(msg, isError) {
+  var t = document.getElementById('setting-gps-consent'), ck = document.getElementById('gps-consent-check');
+  var n = document.getElementById('gps-consent-note');
+  var on = !!(window.pchGpsConsentOn && window.pchGpsConsentOn());
+  if (t) { t.checked = on; t.disabled = false; }
+  if (ck) { ck.checked = false; ck.disabled = on; }    // off: fresh, unticked checkbox
+  var g = document.getElementById('gps-consent-grant'), w = document.getElementById('gps-consent-withdraw');
+  if (g) g.hidden = on;                                 // on: the checkbox line is replaced by the withdraw line
+  if (w) w.hidden = !on;
+  if (n) { n.textContent = msg || ''; n.classList.toggle('success', !isError); n.classList.toggle('is-error', !!isError); }
+}
+function gpsConsentReplay(el, cls) {          // restart a one-shot CSS animation
+  if (!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(function () { el.classList.remove(cls); }, 900);
+}
+function toggleGpsConsent(on) {
+  var t = document.getElementById('setting-gps-consent'), ck = document.getElementById('gps-consent-check');
+  var n = document.getElementById('gps-consent-note');
+  if (n) { n.textContent = ''; n.classList.remove('is-error'); }
+  if (on) {
+    if (!ck || !ck.checked) {                 // consent not ticked: nudge the switch back off and pulse the checkbox
+      t.checked = false;
+      gpsConsentReplay(t.closest('.switch'), 'is-shake');
+      gpsConsentReplay(document.querySelector('.gps-consent-box .lm-consent-tick'), 'is-pulse');
+      return;
+    }
+    t.disabled = true; ck.disabled = true;    // consent ticked: read GPS now
+    if (n) { n.textContent = 'आपकी GPS लोकेशन प्राप्त की जा रही है…'; n.classList.remove('success'); }
+    Promise.resolve(window.pchGpsConsentGrant ? window.pchGpsConsentGrant() : { ok: false, msg: '' }).then(function (r) {
+      if (r && r.ok) syncGpsConsentUI('पंचांग अब आपकी Current GPS Location' + (r.place ? ' (' + r.place + ')' : '') + ' के अनुसार दिखाया जाएगा।');
+      else { syncGpsConsentUI((r && r.msg) || 'GPS स्थान प्राप्त नहीं हो सका।', true); if (ck) ck.checked = true; }   // keep the tick for a retry
+    });
+    return;
+  }
+  if (!window.confirm('क्या आप GPS Location की सहमति वापस लेना चाहते हैं?\n\nसहेजी गई GPS लोकेशन इस डिवाइस से हटा दी जाएगी और पंचांग आपके चुने हुए शहर (या Beawar) के अनुसार दिखाया जाएगा।')) {
+    t.checked = true;                         // cancelled: stays on
+    return;
+  }
+  t.disabled = true;                          // withdraw; sync then unticks the checkbox
+  Promise.resolve(window.pchGpsConsentWithdraw ? window.pchGpsConsentWithdraw() : null).then(function (place) {
+    syncGpsConsentUI('सहमति वापस ले ली गई' + (place ? '; पंचांग अब ' + place + ' के अनुसार दिखाया जाएगा।' : '।'));
+  });
+}
 function showAppSettings() { showSecondaryPage('page-appsettings'); syncAppSettingsUI(); }
 function showHelp() { showSecondaryPage('page-help'); }
 function showContactUs() { showSecondaryPage('page-contactus'); }
