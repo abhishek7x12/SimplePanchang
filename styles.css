@@ -129,6 +129,10 @@
   /* Vrat-Tyohar: the badge is aligned with the first two lines (.vrat-head, centred on the badge's 48px height); any extra lines (काल / समय, details panel) flow below without moving them. */
   .vrat-item { align-items: flex-start; }
   .vrat-head { min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
+  /* Public Holidays: same as Vrat-Tyohar — badge stays at the top, level with the title; wrapped chip rows grow downward without moving it.
+     The 4px top offset matches where the Vrat title sits inside its 48px head. */
+  .hol-item { align-items: flex-start; }
+  .hol-info { padding-top: 4px; }
   .vrat-date-badge, .hol-date-badge {
     flex: 0 0 auto;
     color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;}
@@ -1778,3 +1782,138 @@ body.dark-mode .pch-mdate-nav .pch-mdate-navbtn { background: rgba(111,208,154,0
 .hol-month-nav .chogh-date-label, body.dark-mode .hol-month-nav .chogh-date-label { background: #2E7D6B; color: #fff; }
 body.dark-mode .hol-month-nav .pch-mdate-navbtn, body.dark-mode #page-holidays .hol-month-nav .pch-cal-nav { color: #7FD6BE; border-color: rgba(127,214,190,0.30); }
 .vrat-month-nav .pch-mdate-navbtn:disabled, .hol-month-nav .pch-mdate-navbtn:disabled { opacity: .35; }
+
+/* Public Holidays: month/year label as plain text (no pill), larger. Width and overall height unchanged, so the ‹ › buttons stay where they are. */
+.hol-month-nav .chogh-date-label, body.dark-mode .hol-month-nav .chogh-date-label {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: 7px 22px; color: #2E7D6B; font-size: 19.5px; font-weight: 700;
+}
+body.dark-mode .hol-month-nav .chogh-date-label { color: #7FD6BE; }
+
+/* Vrat-Tyohar, Choghadiya and Hora: same plain-text month/date label as Public Holidays (no pill, larger). Width and height unchanged, so ‹ › stay put. Each keeps its own section colour. */
+#page-vrattyohar .chogh-date-label, #page-choghadiya .chogh-date-label, #page-hora .chogh-date-label {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: 7px 22px; font-size: 19.5px; font-weight: 700;
+}
+#page-vrattyohar .chogh-date-label { color: var(--maroon); }   /* maroon (lighter rose in dark mode via token) */
+#page-choghadiya .chogh-date-label { color: var(--saffron); }  /* app indigo */
+body.dark-mode #page-choghadiya .chogh-date-label { color: #B9B6F5; }
+#page-hora .chogh-date-label { color: var(--hora); }           /* hora blue (light lavender in dark mode via token) */
+
+/* Date / month switch ‹ › buttons: chevron is an SVG, so it sits exactly on the button's centre (the text glyph sat off-centre) */
+.pch-mdate-navbtn .pch-nav-chev { display: block; width: 18px; height: 18px; flex-shrink: 0; pointer-events: none; }
+.pch-mdate-navbtn { line-height: 0; font-size: 0; }
+
+/* Kaal card: the live "अभी" pill sits right after the item name (राहु काल …), not after the time */
+#pch-muhurt-grid .pch-label .pch-live-pill { margin: 0 0 0 8px; vertical-align: 1px; }
+
+/* Kaal / panchang items: the dot inside a live pill must stay white (and keep blinking visibly).
+   `.pch-item.pch-good/.pch-bad .pch-live-dot` and the dark-mode variants set --dot to the pill's own colour,
+   which made the dot invisible on its own pill, so the blink could not be seen. */
+.pch-item .pch-live-pill > .pch-live-dot,
+.pch-item.pch-good .pch-live-pill > .pch-live-dot,
+.pch-item.pch-bad .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item.pch-good .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item.pch-bad .pch-live-pill > .pch-live-dot { --dot: #fff; }
+
+/* Muhurt card: ‹ › buttons were 32px, taller than the 26px month pill between them — match the pill's height.
+   A transparent ::before keeps the tap area comfortable. */
+.pch-mdate-nav .pch-mdate-navbtn { position: relative; width: 26px; height: 26px; }
+.pch-mdate-nav .pch-mdate-navbtn::before { content: ''; position: absolute; inset: -9px; }
+.pch-mdate-nav .pch-mdate-navbtn .pch-nav-chev { width: 14px; height: 14px; }
+
+/* Choghadiya + Hora: the running (live) item's time matches its name — 15.5px, home cards and full pages */
+.pch-chogh-row.is-live .pch-chogh-time,
+.pch-hora-row.is-live .pch-hora-time { font-size: 15.5px; }
+
+/* Choghadiya + Hora: the running item's time takes the same colour as its name
+   (Choghadiya: shubh green / ashubh maroon / neutral brass; Hora: Hora blue) */
+.pch-chogh-row.is-live.is-good .pch-chogh-time { color: #1E7A4A; }
+.pch-chogh-row.is-live.is-bad .pch-chogh-time { color: var(--maroon); }
+.pch-chogh-row.is-live.is-neutral .pch-chogh-time { color: var(--brass); }
+body.dark-mode .pch-chogh-row.is-live.is-good .pch-chogh-time { color: #6FD09A; }
+.pch-hora-row.is-live .pch-hora-time { color: var(--hora); }
+
+/* ═══ Vrat-Tyohar (व्रत त्योहार): saffron theme ═══
+   The section used the maroon tokens, which Kaal / Choghadiya "bad" items also use, so the tokens are redefined only
+   inside the Vrat-Tyohar elements (home button, home + full-page items, full page). Everything above that reads
+   var(--maroon…) there — badge, live pill, details panel, banner, month nav, highlight row — turns saffron. */
+.vrat-item, #page-vrattyohar, .sec-more-btn--maroon {
+  --maroon: #B85A0A; --maroon-solid: #D2700F; --maroon-deep: #B85A0A; --maroon-pale: #FDF1E3; --maroon-line: rgba(210,112,15,0.30);
+}
+body.dark-mode .vrat-item, body.dark-mode #page-vrattyohar, body.dark-mode .sec-more-btn--maroon {
+  --maroon: #F5B26B; --maroon-solid: #C9680F; --maroon-deep: #7A3A06; --maroon-pale: rgba(245,178,107,0.14); --maroon-line: rgba(245,178,107,0.34);
+}
+.vrat-date-badge { box-shadow: 0 8px 16px -8px rgba(184,90,10,0.6); }
+#page-vrattyohar .about-banner { background: linear-gradient(170deg, var(--maroon-deep) 0%, #E08A2A 100%); }
+body.dark-mode .vrat-date-badge { box-shadow: 0 8px 16px -8px rgba(0,0,0,0.6); }
+body.dark-mode #page-vrattyohar .about-banner { background: linear-gradient(170deg, #3D1D03 0%, var(--maroon-deep) 100%); }
+
+/* Vrat-Tyohar banner artwork: it used the brass colour (#C79A45), which is nearly the same hue as the new saffron banner, so it
+   almost vanished. A light cream strokes colour stands out against saffron; the banner colour itself is unchanged. */
+#page-vrattyohar .ab-art { color: #FFF1D6; opacity: .5; }
+body.dark-mode #page-vrattyohar .ab-art { color: #F5D9A8; opacity: .42; }
+
+/* ═══ Uniform card shadow ═══
+   Sun-Moon tiles, Data & Privacy cards and the Full-Panchang timeline item cards now use the same shared --shadow as every other card. */
+.pch-sunmoon-tile, .download-data-card, .eld-seg-card, .eld-seg--current .eld-seg-card { box-shadow: var(--shadow); }
+
+/* ═══ Uniform date-box (badge) shadow: Vrat-Tyohar + Public Holidays ═══
+   One neutral shadow for both (tight contact edge + soft drop), so the badges sit on the card the same way whatever their colour. */
+:root { --badge-shadow: 0 1px 2px rgba(21,22,43,0.14), 0 8px 14px -8px rgba(21,22,43,0.50); }
+body.dark-mode { --badge-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 8px 14px -8px rgba(0,0,0,0.8); }
+.vrat-date-badge, .hol-date-badge,
+body.dark-mode .vrat-date-badge, body.dark-mode .hol-date-badge { box-shadow: var(--badge-shadow); }
+
+/* Date / month switch on the Choghadiya, Hora, Vrat-Tyohar and Public Holidays pages: smaller ‹ › buttons (36px → 30px, chevron 18px → 15px).
+   A transparent ::before keeps the tap area comfortable. */
+.chogh-date-nav .pch-mdate-navbtn { position: relative; width: 30px; height: 30px; }
+.chogh-date-nav .pch-mdate-navbtn::before { content: ''; position: absolute; inset: -7px; }
+.chogh-date-nav .pch-mdate-navbtn .pch-nav-chev { width: 15px; height: 15px; }
+
+
+/* Data & Privacy: GPS consent toggle card */
+.download-data-card .settings-toggle-row { padding: 0; border-bottom: 0; }
+.download-data-card p.gps-consent-hint { margin-top: 12px; font-size: 12.5px; line-height: 1.6; }
+#gps-consent-note:empty { display: none; }
+#gps-consent-note { text-align: left; }
+
+/* GPS consent toggle: consent box slides down under the toggle row; error shake on the switch; soft pulse on the box */
+.gps-consent .lm-consent-box { margin-top: 14px; }
+.gps-consent .lm-consent-text { color: var(--ink); }
+.switch.is-shake { animation: gpsShake .45s cubic-bezier(.36,.07,.19,.97); }
+.switch.is-shake .switch-track { border-color: #C62828; box-shadow: 0 0 0 3px rgba(198,40,40,.18); }
+@keyframes gpsShake {
+  10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); }
+}
+.lm-consent-tick.is-pulse { animation: gpsPulse .9s ease-out; }
+@keyframes gpsPulse {
+  0% { box-shadow: 0 0 0 0 rgba(108,103,220,.55); transform: scale(1); }
+  35% { transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 12px rgba(108,103,220,0); transform: scale(1); }
+}
+#gps-consent-note.is-error { color: #C62828; font-weight: 600; }
+body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
+@media (prefers-reduced-motion: reduce) { .switch.is-shake, .lm-consent-tick.is-pulse { animation: none; } }
+
+/* GPS consent card: title line, then [checkbox + text | switch] (or [withdraw text | switch] once consent is on) */
+.gps-consent-line { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.gps-consent-line > .switch { flex-shrink: 0; }
+.download-data-card .gps-consent-box { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.gps-consent-box[hidden], .gps-consent-withdraw[hidden] { display: none; }
+.gps-consent-box .lm-consent-text { color: var(--ink); }
+.gps-consent-withdraw { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+
+/* GPS consent line: the switch sat on the geometric middle of the two text lines, which read as low next to the
+   checkbox and the first line. Align it to the top of the line instead, so it sits level with the checkbox row. */
+.gps-consent-line { align-items: flex-start; }
+.gps-consent-line > .switch { margin-top: -1px; }
+
+/* Vrat-Tyohar details panel: several blocks in one item (e.g. Kartik Purnima's fairs) */
+.vrat-meta + .vrat-meta { margin-top: 6px; }
+.vrat-meta-title { font-weight: 700; margin-bottom: 2px; }
+.vrat-more { margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--maroon); }
+.vrat-more .vm-hide, .vrat-has-meta.open .vrat-more .vm-show { display: none; }
+.vrat-has-meta.open .vrat-more .vm-hide { display: inline; }
