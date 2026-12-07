@@ -1,0 +1,2093 @@
+/* Colour tokens — named by their colour (or by their role where the value changes with the theme):
+     --indigo / --indigo-pale   app accent (indigo)            --violet   secondary accent (violet)
+     --brass                    metallic gold accent           --ink / --ink-soft   text
+     --bg / --bg-deep           page background / a shade deeper (light porcelain, dark navy in dark mode)
+     --surface                  cards and popups (white, dark navy in dark mode)
+     --saffron-*                Vrat-Tyohar section            --maroon-*  Kaal / Choghadiya "bad" items
+     --hora-*                   Hora section (indigo)          --hol-*     Public Holidays live pill (near-black) */
+:root {
+    --indigo: #3F3C9A;
+    --indigo-pale: #ECEBF8;
+    --violet: #6B5BC9;
+    --brass: #C79A45;
+    --ink: #15162B;
+    --ink-soft: #5D6079;
+    --bg: #F5F4F9;
+    --bg-deep: #E8E7F1;
+    --surface: #FFFFFF;
+    --glass-strong: rgba(255,255,255,0.97);
+    --glass-border: rgba(21,22,43,0.07);
+    --blur: 0px;
+    --border: rgba(21,22,43,0.10);
+    --shadow: 0 1px 2px rgba(21,22,43,0.05), 0 14px 30px -18px rgba(34,30,100,0.22);
+    --radius: 20px;
+    --nav-h: 60px;
+    --hero-a: #1D1C50;
+    --hero-b: #36318C;
+    --serif: 'Fraunces','Tiro Devanagari Hindi',Georgia,serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Figtree','Hind', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    width: 360px;
+    pointer-events: none; z-index: 0;}
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -140px; left: -100px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(199,154,69,0.10) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .header {
+    backdrop-filter: blur(var(--blur)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(160%);
+  }
+  .header {
+    position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    z-index: 100;
+    height: var(--nav-h);
+    display: flex; align-items: center; justify-content: space-between;}
+  .header-logo { display: flex; align-items: center;}
+  .header-logo .mandala {
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;}
+  .header-logo .mandala .header-app-icon {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .header-logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .header-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    overflow: hidden;}
+  .header-avatar svg { fill: none;}
+  .pages { padding-top: var(--nav-h); }
+  .about-page { display: none; }
+  .about-page.active, #page-panchang { display: block; }
+  .about-banner {
+    position: relative; overflow: hidden;
+    text-align: center;}
+  .about-banner::before {
+    content: '✦';
+    position: absolute; line-height: 1;}
+  .about-banner .ab-title {
+    line-height: 1.2;}
+  .profile-back {
+    position: absolute; top: 18px; left: 18px;
+    border-radius: 50%; width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);}
+  .profile-back svg { width: 20px; height: 20px;}
+  .about-section-title { color: var(--ink);}
+  .about-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow);}
+  .about-footer {
+    text-align: center; margin-top: 32px;
+    font-size: 12px; color: var(--ink-soft); line-height: 1.8;}
+  /* Panchang */
+  .pch-grid { display: grid; grid-template-columns: 1fr 1fr;}
+  .pch-item { min-width: 0; }
+  .pch-value { color: var(--ink); line-height: 1.35;}
+  .pch-item.pch-bad .pch-value { color: #B23A2E; }
+  .pch-item.pch-good .pch-value { color: #1E7A4A; }
+  .pch-chogh-row {
+    display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); font-size: 13px;}
+  .pch-chogh-row:last-child { border-bottom: none; }
+  .pch-chogh-name { font-weight: 700; }
+  .pch-chogh-name.good { color: #1E7A4A; }
+  .pch-chogh-name.bad { color: #B23A2E; }
+  .pch-chogh-time { color: var(--ink-soft); font-size: 12.5px; }
+  .pch-sunmoon-tiles { display: grid; grid-template-columns: repeat(4, 1fr);}
+  .pch-sunmoon-tile { text-align: center;}
+  .pch-sunmoon-icon { font-size: 26px; line-height: 1; margin-bottom: 8px; position: relative; display: inline-block; }
+  .pch-sunmoon-icon--moon { filter: saturate(0.35) brightness(0.9); }
+  .pch-sunmoon-arrow {
+    position: absolute; right: -9px; bottom: -3px; font-size: 12px; font-weight: 900;
+    filter: none; line-height: 1;
+  }
+  .pch-sunmoon-icon--rise .pch-sunmoon-arrow { color: #1E7A4A; }
+  .pch-sunmoon-icon--set .pch-sunmoon-arrow { color: #B23A2E; }
+  .pch-sunmoon-label { color: var(--ink-soft); margin-bottom: 4px;}
+  .pch-sunmoon-time { color: var(--ink);}
+  .vrat-item, .hol-item {
+    display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border);}
+  .vrat-item:last-child, .hol-item:last-child { border-bottom: none; }
+  /* Vrat-Tyohar: the badge is aligned with the first two lines (.vrat-head, centred on the badge's 48px height); any extra lines (काल / समय, details panel) flow below without moving them. */
+  .vrat-item { align-items: flex-start; }
+  .vrat-head { min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
+  /* Public Holidays: same as Vrat-Tyohar — badge stays at the top, level with the title; wrapped chip rows grow downward without moving it.
+     The 4px top offset matches where the Vrat title sits inside its 48px head. */
+  .hol-item { align-items: flex-start; }
+  .hol-info { padding-top: 4px; }
+  .vrat-date-badge, .hol-date-badge {
+    flex: 0 0 auto;
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;}
+  .hol-date-badge  { background: linear-gradient(150deg, #2E7D6B, #4CA88F); box-shadow: 0 6px 14px -6px rgba(46,125,107,0.45); }
+  .vrat-date-num { font-size: 15px; font-weight: 700; line-height: 1.05; }
+  .vrat-date-mon { font-weight: 600; opacity: 0.92;}
+  .vrat-info, .hol-info { min-width: 0; flex: 1; }
+  .vrat-name, .hol-name { color: var(--ink); line-height: 1.3;}
+  .vrat-sub { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-top: 2px; }
+  .vrat-win { display: flex; align-items: baseline; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--ink); margin-top: 3px; line-height: 1.35; }
+  .vrat-win-ico { flex: 0 0 auto; font-size: 11px; opacity: 0.8; }
+  .vrat-tithi { display: flex; align-items: baseline; gap: 5px; font-size: 11.5px; font-weight: 500; color: var(--ink); margin-top: 3px; line-height: 1.35; }
+  .vrat-tithi b { font-weight: 700; }
+  .vrat-tithi-ico { flex: 0 0 auto; font-size: 11px; opacity: 0.8; color: var(--saffron); }
+  .hol-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .hol-chip {
+    font-size: 10px; font-weight: 600; padding: 2.5px 8px; border-radius: 999px;
+    background: rgba(46,125,107,0.12); color: #2E7D6B; white-space: nowrap;
+  }
+  .hol-filter-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 14px; }
+  .hol-filter-btn {
+    font-size: 11.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.55); color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .hol-filter-btn.active { background: #2E7D6B; border-color: #2E7D6B; color: #fff; }
+  /* theme-switch (choghadiya day/night) */
+
+  /* ── Profile modal ── */
+  .header-avatar-img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .header-avatar.has-photo svg { display: none; }
+
+  .profile-modal {
+    position: fixed; inset: 0; z-index: 10000;
+    background: rgba(20, 15, 10, 0.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .profile-modal-card {
+    background: #fff;
+    max-width: 400px; width: 100%;
+    padding: 22px 20px 20px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.28);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;}
+  .profile-modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .profile-modal-title {
+    font-family: var(--serif);
+    font-size: 18px; font-weight: 700; color: var(--ink);
+  }
+  .profile-modal-close {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--border); background: rgba(26,16,8,0.04);
+    font-size: 22px; line-height: 1; color: var(--ink-soft);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .profile-photo-block {
+    display: flex; flex-direction: row; align-items: center;
+    justify-content: center; gap: 16px; margin-bottom: 18px;
+  }
+  .profile-photo-preview {
+    flex-shrink: 0;
+    width: 96px; height: 96px; border-radius: 50%;
+    border: 2px dashed var(--border);
+    background: linear-gradient(135deg, var(--indigo-pale), var(--bg-deep));
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; cursor: pointer; position: relative;
+  }
+  .profile-photo-preview.has-photo {
+    border-style: solid; border-color: var(--indigo);
+  }
+  .profile-photo-preview img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .profile-photo-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--ink-soft); font-size: 11px; font-weight: 600;
+  }
+  .profile-photo-actions {
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: stretch; justify-content: center;
+  }
+  .profile-photo-actions .profile-btn-secondary { white-space: nowrap; }
+  .profile-label {
+    display: block; font-size: 12.5px; font-weight: 600;
+    color: var(--ink); margin-bottom: 5px; margin-top: 12px;
+  }
+  .profile-label:first-of-type { margin-top: 0; }
+  .profile-input {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border); font-family: 'Figtree','Hind', sans-serif;
+    font-size: 14px; color: var(--ink);
+    box-sizing: border-box;}
+  .profile-input:focus {
+    outline: none; border-color: var(--indigo);}
+  .profile-check-row {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--ink-soft); margin-top: 8px; line-height: 1.4;
+    cursor: pointer;
+  }
+  .profile-check-row input { margin-top: 2px; flex-shrink: 0; }
+  .profile-error {
+    color: #B23A2E; font-size: 12.5px; margin-top: 10px;
+  }
+  .profile-modal-actions {
+    display: flex; gap: 10px; margin-top: 18px;
+  }
+  .profile-btn-primary, .profile-btn-secondary {
+    flex: 1; padding: 11px 12px;
+    font-family: 'Figtree','Hind', sans-serif; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;}
+  .profile-btn-primary {
+    border: none; color: #fff;}
+  .profile-btn-primary:hover { filter: brightness(1.05); }
+  .profile-btn-secondary {
+    border: 1px solid var(--border); background: transparent; color: var(--ink);
+  }
+  .profile-btn-secondary:hover { background: var(--indigo-pale); border-color: var(--indigo); }
+  .profile-btn-danger { color: #B23A2E; border-color: rgba(178,58,46,0.35); }
+  .profile-btn-danger:hover { background: rgba(178,58,46,0.08); }
+
+  /* Crop modal */
+  .profile-crop-card { max-width: 420px; }
+  .crop-stage {
+    margin: 8px 0 14px;
+    display: flex; justify-content: center;
+  }
+  .crop-viewport {
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    overflow: hidden;
+    position: relative;
+    background: #1a1008;
+    touch-action: none;
+    cursor: grab;
+    box-shadow: 0 0 0 2px var(--border), 0 8px 24px rgba(0,0,0,0.18);
+  }
+  .crop-viewport:active { cursor: grabbing; }
+  .crop-viewport img {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform-origin: center center;
+    max-width: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .crop-mask {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.55);
+    pointer-events: none;
+  }
+  .crop-zoom {
+    width: 100%; accent-color: var(--indigo); margin-bottom: 4px;
+  }
+
+/* ═══════════════════════════════════════════════════════════════
+   SP14 REDESIGN LAYER — "Indigo dusk": deep indigo, violet and brass
+   on a cool porcelain ground. Applied after the base rules above.
+   ═══════════════════════════════════════════════════════════════ */
+html { background: var(--bg); }
+body { line-height: 1.5; -webkit-font-smoothing: antialiased; }
+@media (min-width: 520px) {
+  html { background: #DEDDEB; }
+  body { box-shadow: 0 40px 90px -40px rgba(21,22,43,0.45); }
+}
+body::before {
+  top: 0; right: auto; left: 50%; transform: translateX(-50%);
+  width: min(480px, 100%); height: 300px; border-radius: 0;
+  background: radial-gradient(90% 100% at 50% 0%, rgba(63,60,154,0.13), transparent 70%);
+}
+body::after { display: none; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Header: slim indigo bar with a brass hairline */
+.header {
+  background: linear-gradient(180deg, var(--hero-a), #25226A);
+  border-bottom: 1px solid rgba(199,154,69,0.45);
+  border-radius: 0;
+  box-shadow: 0 10px 24px -16px rgba(10,10,40,0.6);
+  padding: 0 16px;
+}
+.header-logo { gap: 11px; }
+.header-logo .mandala {
+  width: 36px; height: 36px;
+  border: 1.5px solid var(--brass);
+  box-shadow: 0 0 18px rgba(199,154,69,0.28);
+}
+.header-logo-text .samaj {
+  font-family: var(--serif); font-weight: 600;
+  color: #fff; letter-spacing: -0.01em;}
+.header-avatar {
+  background: linear-gradient(145deg, #D9B15C, #A57B2E);
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: none;
+}
+.header-avatar svg { stroke: #fff; }
+.header-avatar:hover { box-shadow: 0 0 0 3px rgba(199,154,69,0.4); }
+.header-avatar.has-photo { background: transparent; border-color: var(--brass); }
+
+/* Hero banner */
+.about-banner {
+  background: linear-gradient(170deg, var(--hero-a) 0%, var(--hero-b) 100%);
+  border-radius: 0 0 32px 32px;
+  padding: 40px 24px 40px;
+}
+.about-banner::before {
+  color: var(--brass); opacity: 0.16; font-size: 150px;
+  top: -18px; right: 14px;
+}
+.about-banner .ab-title {
+  font-family: var(--serif); font-size: 30px; font-weight: 600;
+  letter-spacing: -0.02em; color: #fff;
+}
+.about-banner .ab-sub {
+  font-size: 13px; text-transform: none; letter-spacing: 0.01em;
+  color: rgba(255,255,255,0.7); margin-top: 8px;
+}
+.profile-back { background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); }
+.profile-back svg { stroke: #fff; }
+
+/* Sections and cards */
+.about-body { padding: 0 16px 44px; }
+.about-section { margin-top: 26px; }
+.about-section-title {
+  font-family: var(--serif); font-size: 19px; font-weight: 600;
+  letter-spacing: -0.01em; border-left: none; padding-left: 2px; margin-bottom: 10px;
+}
+.about-card { padding: 18px; }
+
+/* Panchang */
+.pch-grid { gap: 20px 16px; }
+.pch-label {
+  font-size: 12px; text-transform: none; letter-spacing: 0.01em;
+  color: var(--ink-soft); margin-bottom: 4px;
+}
+.pch-value { font-size: 15px; font-weight: 600; }
+.pch-sunmoon-tiles { gap: 8px; }
+.pch-sunmoon-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 6px 14px; }
+.pch-sunmoon-label { font-size: 12px; }
+.pch-sunmoon-time { font-size: 14px; font-weight: 600; }
+.pch-chogh-row { padding: 7px 0; }
+/* Choghadiya cards: less space before the first row and after the last row (left/right unchanged) */
+.about-card:has(> #pch-choghadiya-list), #chogh-full-prev, #chogh-full-day, #chogh-full-night { padding-top: 4px; padding-bottom: 4px; }
+.pch-chogh-name.neutral { color: var(--brass); }
+/* Vrat-tyohar & public-holiday cards: slightly less space before the first row and after the last row (left/right unchanged) */
+.about-card:has(> #pch-vrat-list), .about-card:has(> #pch-holiday-list) { padding-top: 6px; padding-bottom: 6px; }
+
+.vrat-item, .hol-item { padding: 12px 2px; }
+.vrat-date-badge, .hol-date-badge { width: 48px; height: 48px; border-radius: 14px; }
+.vrat-date-badge {
+  background: linear-gradient(160deg, var(--hero-b), var(--indigo));
+  box-shadow: 0 8px 16px -8px rgba(54,49,140,0.6);
+}
+.vrat-date-mon { text-transform: none; letter-spacing: 0.02em; font-size: 10.5px; }
+.vrat-name, .hol-name { font-size: 14px; font-weight: 600; }
+
+/* Profile modal */
+.profile-modal-card { border-radius: 24px; }
+.profile-input { border-radius: 12px; background: var(--bg); }
+.profile-input:focus { box-shadow: 0 0 0 3px rgba(63,60,154,0.16); }
+.profile-btn-primary, .profile-btn-secondary { border-radius: 14px; }
+.profile-btn-primary {
+  background: linear-gradient(160deg, var(--hero-b), var(--indigo));
+  box-shadow: 0 14px 26px -14px rgba(54,49,140,0.8);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SETTINGS MENU, SETTINGS PAGES AND DARK MODE (ported from SP14)
+   ═══════════════════════════════════════════════════════════════ */
+.header-actions { display: flex; gap: 8px; align-items: center; position: relative; }
+.header-logo { cursor: pointer; }
+.header-logo:hover .samaj { color: #F0D9A4; }
+.header-avatar { position: relative; }
+.header-avatar::before, .header-settings-btn::before {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); width: 48px; height: 48px;
+}
+.header-settings-btn {
+  width: 36px; height: 36px; border-radius: 50%; position: relative;
+  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s; padding: 0;
+}
+.header-settings-btn:hover { background: rgba(255,255,255,0.2); }
+.header-settings-btn svg { stroke: #fff;}
+
+.settings-menu {
+  display: none; position: absolute;
+  top: calc(var(--nav-h) - 6px); right: 0;
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+  border-radius: 18px; min-width: 220px; overflow: hidden; z-index: 200;
+  box-shadow: 0 24px 60px -12px rgba(10,10,40,0.35);
+}
+.settings-menu.open { display: block; animation: sp-fade 0.18s ease; }
+@keyframes sp-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.settings-item {
+  display: flex; align-items: center; gap: 13px; width: 100%;
+  padding: 13px 18px; font-size: 14px; font-weight: 500; text-align: left;
+  color: var(--ink); cursor: pointer; transition: background 0.15s;
+  border: none; background: none; font-family: 'Figtree','Hind', sans-serif;
+}
+.settings-item:hover { background: var(--indigo-pale); color: var(--indigo); }
+.settings-item:hover svg { stroke: var(--indigo); }
+.settings-item + .settings-item { border-top: 1px solid var(--border); }
+.settings-item svg { width: 18px; height: 18px; stroke: var(--ink-soft); flex-shrink: 0; }
+
+.about-card p { font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+.about-card p + p { margin-top: 10px; }
+
+/* Toggle rows (App Settings) */
+.settings-toggle-row { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.settings-toggle-row:first-child { padding-top: 0; }
+.settings-toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+.settings-toggle-icon {
+  width: 38px; height: 38px; border-radius: 12px; background: var(--indigo-pale);
+  display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+}
+.settings-toggle-text { flex: 1; }
+.settings-toggle-label { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.settings-toggle-desc { font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
+.switch { position: relative; display: inline-block; width: 51px; height: 31px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch-track {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--bg-deep); border: 1px solid var(--border);
+  border-radius: 999px; transition: background 0.25s ease, border-color 0.25s ease;
+}
+.switch-track::before {
+  content: ''; position: absolute; height: 27px; width: 27px; left: 2px; top: 2px;
+  background: #fff; border-radius: 50%;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.18), 0 1px 1px rgba(0,0,0,0.08);
+  transition: transform 0.25s cubic-bezier(0.36,1.4,0.4,1), width 0.15s ease;
+}
+.switch input:checked + .switch-track { background: linear-gradient(135deg, var(--hero-b), var(--indigo)); border-color: transparent; }
+.switch input:checked + .switch-track::before { transform: translateX(20px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+/* Help / Contact / Account cards */
+.help-textarea {
+  width: 100%; min-height: 140px; resize: vertical;
+  font-family: 'Figtree','Hind', sans-serif; font-size: 14px; color: var(--ink);
+  background: var(--bg-deep); border: 1px solid var(--border);
+  border-radius: 16px; padding: 14px 16px; line-height: 1.6; outline: none;
+}
+.help-textarea:focus { border-color: var(--indigo); }
+.help-submit-btn {
+  margin-top: 14px; width: 100%; color: #fff; border: none; border-radius: 14px; padding: 14px; cursor: pointer;
+  font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 14.5px;
+  background: linear-gradient(160deg, var(--hero-b), var(--indigo));
+  box-shadow: 0 14px 26px -14px rgba(54,49,140,0.8);
+  transition: transform 0.15s, opacity 0.15s;
+}
+.help-submit-btn:hover { opacity: 0.92; }
+.help-submit-btn:active { transform: scale(0.98); }
+.help-note, .copy-email-note { margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); text-align: center; min-height: 16px; }
+.help-note.success, .copy-email-note.success { color: #2E7D32; font-weight: 600; }
+.contact-email-card {
+  display: flex; align-items: center; gap: 14px; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--glass-border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+}
+.contact-email-icon {
+  width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; font-size: 20px;
+  background: linear-gradient(135deg, var(--hero-b), var(--indigo));
+  display: flex; align-items: center; justify-content: center;
+}
+.contact-email-text { flex: 1; min-width: 0; }
+.contact-email-label { font-size: 12px; color: var(--ink-soft); margin-bottom: 3px; }
+.contact-email-value { font-size: 15px; font-weight: 700; color: var(--ink); word-break: break-all; }
+.copy-email-btn, .outline-btn {
+  margin-top: 12px; width: 100%; background: none; color: var(--indigo);
+  font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 13.5px;
+  border: 1.5px solid var(--indigo); border-radius: 14px; padding: 12px; cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.copy-email-btn:hover, .outline-btn:hover { background: var(--indigo); color: #fff; }
+.copy-email-btn:active, .outline-btn:active { transform: scale(0.98); }
+.download-data-card {
+  background: var(--indigo-pale); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+}
+.download-data-card p { font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); }
+.download-data-card p + p { margin-top: 8px; }
+.data-request-btn {
+  margin-top: 16px; width: 100%; background: none; color: #C62828;
+  font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 14.5px;
+  border: 1.5px solid #C62828; border-radius: 14px; padding: 13px; cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.data-request-btn:hover { background: #C62828; color: #fff; }
+.data-request-btn:active { transform: scale(0.98); }
+body.dark-mode .data-request-btn { color: #F2928F; border-color: #E5736F; }
+body.dark-mode .data-request-btn:hover { background: #C62828; color: #fff; }
+
+/* ─── DARK MODE ─── */
+body.dark-mode {
+  --indigo: #6C67DC;
+  --indigo-pale: rgba(124,120,230,0.16);
+  --violet: #8B7CE8;
+  --brass: #D3A650;
+  --ink: #ECEAF8;
+  --ink-soft: #A3A5C2;
+  --bg: #0E0F1F;
+  --bg-deep: #1B1C33;
+  --surface: #171830;
+  --glass-strong: rgba(24,25,48,0.98);
+  --glass-border: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.10);
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 14px 30px -18px rgba(0,0,0,0.6);
+  --hero-a: #11122B;
+  --hero-b: #26235F;
+}
+html:has(body.dark-mode) { background: #0E0F1F; }
+@media (min-width: 520px) { html:has(body.dark-mode) { background: #06070E; } }
+body.dark-mode .header { background: var(--hero-a); }
+body.dark-mode ::selection { background: var(--indigo); color: #fff; }
+body.dark-mode .pch-item.pch-bad .pch-value, body.dark-mode .pch-chogh-name.bad { color: #F2928F; }
+body.dark-mode .pch-item.pch-good .pch-value, body.dark-mode .pch-chogh-name.good { color: #6FD09A; }
+body.dark-mode .hol-chip { color: #7FD6BE; }
+body.dark-mode .profile-modal-card { background: var(--surface) !important; color: var(--ink); }
+body.dark-mode .profile-input, body.dark-mode .lm-input,
+body.dark-mode #lm-search-input { color-scheme: dark; }
+body.dark-mode .profile-btn-secondary { color: var(--ink); }
+body.dark-mode .profile-back { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
+body.dark-mode .pch-gt-change { color: #B9B6F5; border-color: var(--indigo); }
+body.dark-mode .about-footer a { color: #B9B6F5 !important; }
+body.dark-mode .header-avatar { border-color: rgba(255,255,255,0.7); }
+
+/* Long company name in the header: let it truncate instead of crowding the buttons */
+.header-logo { min-width: 0; flex: 1 1 auto; }
+.header-logo-text { min-width: 0; }
+.header-actions { flex-shrink: 0; }
+
+/* App name alone in the header, larger */
+.header-logo-text .samaj { font-size: 22px; line-height: 1.15; }
+@media (max-width: 360px) { .header-logo-text .samaj { font-size: 20px; } }
+
+/* Panchang page has no hero banner: keep a little breathing room below the fixed header */
+#page-panchang > .about-body { padding-top: 0; }
+/* First visible section on the Panchang page: 20px gap under the header (was ~46px) */
+#page-panchang #pch-location-section,
+#page-panchang #pch-content > .about-section:first-child { margin-top: 20px; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Tappable Panchang containers + element detail (timeline) page
+   ══════════════════════════════════════════════════════════════════ */
+.pch-item.pch-tap {
+  position: relative; cursor: pointer;
+  padding: 6px 8px; margin: -6px -8px; border-radius: 12px;
+  transition: background .15s; -webkit-tap-highlight-color: transparent;
+}
+.pch-item.pch-tap::after {
+  content: '›'; position: absolute; top: 3px; right: 8px;
+  font-size: 20px; line-height: 1; color: var(--ink-soft); opacity: .55;
+}
+.pch-item.pch-tap:active { background: var(--indigo-pale); }
+.pch-item.pch-tap:focus-visible { outline: 2px solid var(--indigo); outline-offset: 0; }
+@media (hover: hover) { .pch-item.pch-tap:hover { background: var(--indigo-pale); } }
+
+#page-element-detail {
+  --eld-dash: rgba(93,96,121,.45);
+  --eld-track: rgba(63,60,154,.16);
+  --eld-good: #1E7A4A; --eld-bad: #B23A2E;
+}
+body.dark-mode #page-element-detail {
+  --eld-dash: rgba(163,165,194,.40);
+  --eld-track: rgba(255,255,255,.14);
+  --eld-good: #6FD09A; --eld-bad: #F2928F;
+}
+.eld-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.eld-clock { font-family: 'Figtree','Hind',sans-serif; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.eld-card { padding: 20px 14px 20px 10px; }
+.eld-note { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--ink-soft); text-align: center; }
+
+/* rows: [rail | content] */
+.eld-row { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; }
+.eld-rail { position: relative; }
+.eld-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--indigo); }
+.eld-line.is-future { background: repeating-linear-gradient(to bottom, var(--eld-dash) 0 6px, transparent 6px 11px); }
+.eld-line.is-track { background: var(--eld-track); }
+.eld-line-fill {
+  position: absolute; left: 0; right: 0; top: 0;
+  height: calc((100% - 14px) * var(--p, 0));
+  background: linear-gradient(to bottom, var(--indigo), var(--violet));
+}
+.eld-dot {
+  position: absolute; left: 50%; top: 5px; z-index: 1; box-sizing: border-box;
+  width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--indigo);
+}
+.eld-dot.is-past { background: var(--indigo); }
+.eld-now {
+  position: absolute; left: 50%; z-index: 2; box-sizing: border-box;
+  top: calc((100% - 14px) * var(--p, 0));
+  width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  background: var(--brass); border: 3px solid var(--surface);
+  animation: eldPulse 2s ease-out infinite;
+}
+@keyframes eldPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(199,154,69,.55); }
+  70%  { box-shadow: 0 0 0 10px rgba(199,154,69,0); }
+  100% { box-shadow: 0 0 0 0 rgba(199,154,69,0); }
+}
+
+/* transition-timestamp rows */
+.eld-bcontent { margin-bottom: 14px; }
+.eld-boundary.eld-first .eld-line { top: 12px; }
+.eld-boundary.eld-last .eld-bcontent { margin-bottom: 0; }
+.eld-boundary.eld-last .eld-line { bottom: auto; height: 12px; }
+.eld-when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.eld-ts { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.eld-date { font-size: 12.5px; color: var(--ink-soft); }
+.eld-cap { margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--ink-soft); }
+
+/* element rows */
+.eld-seg-card {
+  min-width: 0; margin-bottom: 14px; border: 1px solid var(--border); background: var(--bg);
+  border-radius: 16px; padding: 12px 14px;
+}
+.eld-seg--past .eld-seg-card, .eld-seg--future .eld-seg-card { opacity: .82; }
+.eld-seg--current .eld-seg-card {
+  padding: 16px; background: var(--indigo-pale); border-color: var(--indigo);
+  box-shadow: 0 12px 26px -18px rgba(63,60,154,.6);
+}
+.eld-tag { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--ink-soft); }
+.eld-seg--current .eld-tag { color: var(--indigo); }
+.eld-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--eld-good); animation: eldBlink 1.6s ease-in-out infinite; }
+@keyframes eldBlink { 50% { opacity: .25; } }
+.eld-name { margin-top: 4px; font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.25; color: var(--ink); }
+.eld-seg--current .eld-name { font-size: 27px; }
+.eld-name.good { color: var(--eld-good); }
+.eld-name.bad  { color: var(--eld-bad); }
+.eld-sub { margin-top: 2px; font-size: 12.5px; color: var(--ink-soft); }
+.eld-dur { margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); }
+.eld-bar { height: 10px; margin-top: 16px; border-radius: 99px; background: var(--eld-track); overflow: hidden; }
+.eld-bar-fill { display: block; width: 0; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--indigo), var(--violet)); transition: width .6s ease; }
+.eld-prog-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); }
+.eld-prog-meta b { font-weight: 700; color: var(--ink); }
+.eld-pct { font-size: 15px; font-weight: 700; color: var(--indigo); }
+
+@media (max-width: 360px) {
+  .eld-card { padding: 16px 10px 16px 6px; }
+  .eld-row { column-gap: 8px; }
+  .eld-ts { font-size: 16px; }
+  .eld-seg--current .eld-name { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eld-now, .eld-live-dot { animation: none; }
+  .eld-bar-fill { transition: none; }
+}
+
+/* element detail: inline error state with retry */
+.eld-error { padding: 18px 8px; text-align: center; font-size: 14px; color: var(--ink-soft); }
+.eld-error button {
+  margin-top: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  padding: 9px 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+}
+
+/* Developer info (footer) */
+.about-footer-lotus { display:block; width:180px; height:16px; margin:0 auto 18px; }   /* lotus divider (SVG from images/art.js) */
+.about-footer-lotus svg { display:block; width:100%; height:100%; }
+.about-footer a { font-weight:600; text-decoration:none; }
+.about-footer a:hover { text-decoration:underline; }
+.dev-info .dev-by { font-size: 12px; opacity: 0.85; }
+.dev-info .dev-company { font-size: 14px; color: var(--ink); }
+.dev-info .dev-email-line { font-size: 12px; opacity: 0.95; }
+
+/* Choghadiya: "अभी" tag before the time of the slot running now */
+
+/* Muhurat: "अभी" tag after the time of the slot running now (same look as the Choghadiya tag) */
+
+/* Header icons: app icon, settings and profile all share one size */
+.header { --hdr-icon: 38px; }
+.header-logo .mandala,
+.header-settings-btn,
+.header-avatar { width: var(--hdr-icon); height: var(--hdr-icon); flex-shrink: 0; }
+.header-logo .mandala,
+.header-settings-btn,
+.header-avatar { border-width: 1.5px; border-style: solid; }
+.header-settings-btn svg { width: 26px; height: 26px; }
+.header-avatar svg { width: 22px; height: 22px; }
+
+/* Hide the disclaimer on the first screen while the location selector is showing */
+#page-panchang:has(#pch-location-section:not([style*="display:none"]):not([style*="display: none"])) .pch-disclaimer { display: none; }
+
+/* Profile modal: title centred */
+#profile-modal .profile-modal-header { position: relative; justify-content: center; min-height: 34px; }
+#profile-modal .profile-modal-title { text-align: center; }
+
+/* Contact Us: email link, copy button and note all live inside one card */
+.contact-email-card { flex-direction: column; align-items: stretch; gap: 0; }
+.contact-email-link { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.contact-email-card .copy-email-note:empty { display: none; }
+.contact-email-card .copy-email-note { margin-top: 10px; min-height: 0; }
+
+/* Profile modal: birth date and birth time side by side on one line */
+.profile-dt-row { display: flex; gap: 8px; margin-top: 12px; }
+.profile-dt-field { flex: 1 1 0; min-width: 0; }
+.profile-dt-field .profile-label { margin-top: 0; }
+
+/* Profile modal: first name and last name side by side on one line */
+.profile-name-row { display: flex; gap: 8px; }
+.profile-name-row .profile-input { flex: 1 1 0; min-width: 0; }
+
+
+/* ── Panchang busy overlay: glass blur + animated icon ── */
+#pch-busy {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(236, 235, 248, 0.38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease, visibility 0s linear .16s;
+}
+#pch-busy.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .16s ease; }
+.pchb-card {
+  width: min(280px, 80vw); padding: 22px 20px 18px; text-align: center;
+  background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.7);
+  border-radius: 22px; box-shadow: 0 10px 40px rgba(63,60,154,.22), inset 0 1px 0 rgba(255,255,255,.8);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transform: scale(.92) translateY(6px); transition: transform .22s cubic-bezier(.2,.9,.3,1.2);
+}
+#pch-busy.on .pchb-card { transform: none; }
+.pchb-icon { width: 76px; height: 76px; margin: 0 auto 10px; }
+.pchb-svg { width: 100%; height: 100%; overflow: visible; }
+.pchb-title { font-size: 15.5px; font-weight: 700; color: var(--indigo, #3F3C9A); line-height: 1.4; }
+.pchb-sub { font-size: 12.5px; color: var(--ink-soft, #5D6079); margin-top: 4px; min-height: 18px; }
+.pchb-bar { height: 3px; border-radius: 3px; background: rgba(63,60,154,.14); margin-top: 14px; overflow: hidden; }
+.pchb-bar i { display: block; height: 100%; width: 40%; border-radius: 3px; background: linear-gradient(90deg, #3F3C9A, #F2A93B); animation: pchbBar .9s ease-in-out infinite; }
+@keyframes pchbBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+
+/* GPS pin */
+.pchb-pin { fill: #3F3C9A; transform-origin: 32px 54px; animation: pchbBounce .9s ease-in-out infinite; }
+.pchb-hole { fill: #fff; }
+.pchb-ring { fill: none; stroke: #F2A93B; stroke-width: 2; transform-origin: 32px 54px; opacity: 0; animation: pchbRipple 1.4s ease-out infinite; }
+.pchb-ring.r2 { animation-delay: .7s; }
+@keyframes pchbBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes pchbRipple { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
+/* search lens */
+.pchb-lens { transform-origin: 32px 32px; animation: pchbSweep 1.1s ease-in-out infinite; }
+.pchb-lens-ring { fill: rgba(242,169,59,.18); stroke: #3F3C9A; stroke-width: 5; }
+.pchb-handle { stroke: #3F3C9A; stroke-width: 6; stroke-linecap: round; }
+@keyframes pchbSweep { 0%,100% { transform: rotate(-14deg) translateX(-3px); } 50% { transform: rotate(14deg) translateX(3px); } }
+/* sun */
+.pchb-sun { fill: #F2A93B; animation: pchbPulse 1s ease-in-out infinite; transform-origin: 32px 32px; }
+.pchb-rays { stroke: #F2A93B; stroke-width: 3.5; stroke-linecap: round; transform-origin: 32px 32px; animation: pchbSpin 3s linear infinite; }
+@keyframes pchbPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+/* moon + orbit */
+.pchb-orbit { fill: none; stroke: rgba(63,60,154,.22); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.pchb-moon { fill: #3F3C9A; transform-origin: 32px 32px; animation: pchbPulse 1.6s ease-in-out infinite; }
+.pchb-dot { fill: #F2A93B; }
+.pchb-spin { transform-origin: 32px 32px; animation: pchbSpin 1.2s linear infinite; }
+@keyframes pchbSpin { to { transform: rotate(360deg); } }
+
+body.dark-mode #pch-busy { background: rgba(10,10,24,.5); }
+body.dark-mode .pchb-card { background: rgba(40,40,70,.55); border-color: rgba(255,255,255,.14); box-shadow: 0 10px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
+body.dark-mode .pchb-title { color: #C9C7FF; }
+body.dark-mode .pchb-pin, body.dark-mode .pchb-moon { fill: #C9C7FF; }
+body.dark-mode .pchb-lens-ring, body.dark-mode .pchb-handle { stroke: #C9C7FF; }
+body.dark-mode .pchb-hole { fill: #28284a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pchb-pin, .pchb-ring, .pchb-lens, .pchb-sun, .pchb-rays, .pchb-moon, .pchb-spin { animation-duration: 3s; }
+}
+
+
+/* ── Panchang Calendar (Phase 1) ── */
+.pch-cal-card { padding:14px 10px 12px; max-width:100%; overflow:hidden; }
+.pch-cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.pch-cal-nav { width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--indigo-pale); color:var(--indigo); font-size:22px; line-height:1; cursor:pointer; }
+.pch-cal-nav:disabled { opacity:.3; cursor:default; }
+.pch-cal-title { text-align:center; min-width:0; }
+.pch-cal-month { font:600 18px var(--serif); color:var(--ink); }
+.pch-cal-sub { font-size:11.5px; color:var(--ink-soft); margin-top:2px; }
+.pch-cal-dow, .pch-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.pch-cal-dow span { text-align:center; font-size:11px; font-weight:700; color:var(--ink-soft); padding:4px 0; }
+.pch-cal-dow span:first-child { color:#C0392B; }
+.pch-cal-cell { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:54px; padding:4px 1px; border-radius:12px; border:1.5px solid transparent; background:transparent; color:var(--ink); cursor:pointer; font-family:'Figtree','Hind',sans-serif; }
+.pch-cal-empty { cursor:default; pointer-events:none; }
+.pch-cal-num { font-size:16px; font-weight:700; line-height:1.1; }
+.pch-cal-tithi { max-width:100%; font-size:9px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pch-cal-paksha { max-width:100%; font-size:8px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pch-cal-cell.is-sun .pch-cal-num, .pch-cal-cell.is-hol .pch-cal-num { color:#C0392B; }
+.pch-cal-cell.is-today { border-color:var(--indigo); }
+.pch-cal-cell.is-sel { background:var(--indigo); color:#fff; }
+.pch-cal-cell.is-sel .pch-cal-num, .pch-cal-cell.is-sel .pch-cal-tithi, .pch-cal-cell.is-sel .pch-cal-paksha { color:#fff; }
+.pch-cal-paksha.wrap { white-space:normal; text-overflow:clip; text-align:center; }
+.pch-cal-cell.is-dis { opacity:.3; pointer-events:none; }
+body.dark-mode .pch-cal-cell.is-sun .pch-cal-num, body.dark-mode .pch-cal-cell.is-hol .pch-cal-num, body.dark-mode .pch-cal-dow span:first-child { color:#FF8A7A; }
+body.dark-mode .pch-cal-cell.is-sel .pch-cal-num { color:#fff; }
+
+/* ── Panchang Calendar (Phase 2) ── */
+.pch-cal-time-input { font:600 15px 'Figtree','Hind',sans-serif; color:var(--ink); background:var(--indigo-pale); border:1px solid var(--border); border-radius:10px; padding:6px 10px; min-height:36px; }
+.pch-cal-time-input:disabled { opacity:.5; }
+
+/* ── Panchang Calendar (Phase 3) ── */
+
+/* ── Panchang Calendar (Phase 4) ── */
+.pch-cal-nak, .pch-cal-fest { display:none; }
+.pch-cal-grid.is-detailed .pch-cal-cell { min-height:92px; justify-content:flex-start; padding-top:6px; }
+.pch-cal-grid.is-detailed .pch-cal-nak { display:block; max-width:100%; font-size:8.5px; line-height:1.2; color:var(--ink-soft); opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pch-cal-grid.is-detailed .pch-cal-fest { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; margin-top:1px; font-size:8.5px; line-height:1.15; font-weight:700; text-align:center; color:#C2610C; word-break:break-word; }
+.pch-cal-cell.is-sel .pch-cal-nak, .pch-cal-cell.is-sel .pch-cal-fest { color:#fff; }
+.pch-cal-in-next { animation:pchCalInNext .2s ease-out; }
+.pch-cal-in-prev { animation:pchCalInPrev .2s ease-out; }
+@keyframes pchCalInNext { from { opacity:.3; transform:translateX(22px); } to { opacity:1; transform:none; } }
+@keyframes pchCalInPrev { from { opacity:.3; transform:translateX(-22px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .pch-cal-in-next, .pch-cal-in-prev { animation:none; } }
+.pch-cal-grid { touch-action:pan-y; }
+body.dark-mode .pch-cal-grid.is-detailed .pch-cal-fest { color:#FFB067; }
+body.dark-mode .pch-cal-cell.is-sel .pch-cal-fest { color:#fff; }
+body.dark-mode .pch-cal-time-input { color-scheme:dark; }
+
+/* ── Panchang Calendar: bordered day names & date cells ── */
+.pch-cal-dow span { border:1px solid var(--border); border-radius:10px; background:var(--indigo-pale); padding:6px 0; }
+.pch-cal-dow { margin-bottom:3px; }
+.pch-cal-cell { border-color:var(--border); }
+.pch-cal-empty, .pch-cal-empty.pch-cal-cell { border-color:transparent; }
+.pch-cal-cell.is-today { border-color:var(--indigo); box-shadow:inset 0 0 0 1px var(--indigo); }
+.pch-cal-cell.is-sel { border-color:var(--indigo); }
+/* weekday header of the selected date: same active look as the selected date box; Sunday keeps its red text */
+.pch-cal-dow span.is-sel { background:var(--indigo); border-color:var(--indigo); color:#fff; }
+.pch-cal-dow span.is-sel:first-child { color:#C0392B; }
+body.dark-mode .pch-cal-dow span.is-sel:first-child { color:#FF8A7A; }
+
+/* ── Panchang Calendar: stronger tithi text in date cells ── */
+.pch-cal-tithi { font-weight:700; color:var(--ink); }
+
+/* Calendar: Purnima = yellow outline + yellow glow; Amavasya = white text with black outline + black glow */
+.pch-cal-tithi.is-purnima, .pch-cal-tithi.is-amavasya { overflow:visible; text-overflow:clip; paint-order:stroke fill; }
+.pch-cal-tithi.is-purnima {
+  -webkit-text-stroke:0.6px #F2B705;
+  text-shadow:0 0 3px #FFD21F, 0 0 6px rgba(255,210,31,.85);
+}
+.pch-cal-tithi.is-amavasya, .pch-cal-cell.is-sel .pch-cal-tithi.is-amavasya {
+  color:#fff;
+  -webkit-text-stroke:0.6px #000;
+  text-shadow:0 0 3px #000, 0 0 6px rgba(0,0,0,.85);
+}
+
+
+/* Profile modal: keep native time input inside its column (mobile browsers give it an intrinsic min-width) */
+.profile-dt-field .profile-input {
+  display: block; width: 100%; min-width: 0; max-width: 100%;
+  -webkit-appearance: none; appearance: none;
+  min-height: 42px; margin: 0; text-align: left;
+}
+.profile-dt-field .profile-input::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+.profile-dt-field input[type="time"]::-webkit-datetime-edit { padding: 0; }
+
+/* Section header row: title on the left, "view full" pill on the right */
+.about-section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 10px;
+}
+.about-section-head .about-section-title { margin-bottom: 0; min-width: 0; }
+.sec-more-btn {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 8px 6px 12px; border-radius: 999px; border: 1px solid transparent;
+  font-family: 'Figtree','Hind', sans-serif; font-size: 12px; font-weight: 700;
+  line-height: 1.2; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.sec-more-btn svg { width: 13px; height: 13px; }
+.sec-more-btn--indigo { background: var(--indigo-pale); color: var(--indigo); border-color: rgba(0,0,0,0.04); }
+.sec-more-btn--indigo:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+.sec-more-btn--green { background: rgba(46,125,107,0.10); color: #2E7D6B; }
+.sec-more-btn--green:hover { background: #2E7D6B; color: #fff; border-color: #2E7D6B; }
+body.dark-mode .sec-more-btn--indigo { color: #B9B6F5; }
+body.dark-mode .sec-more-btn--indigo:hover { color: #fff; }
+body.dark-mode .sec-more-btn--green { color: #7FD6BE; }
+body.dark-mode .sec-more-btn--green:hover { color: #fff; }
+
+
+/* Date / time / place card */
+.pch-cal-card { scroll-margin-top: 12px; }
+.pch-cal-time-input { cursor:pointer; min-width:110px; }
+.pch-cal-time-input::-webkit-calendar-picker-indicator { display:none; -webkit-appearance:none; }
+
+/* सूर्योदय / अभी buttons sit on the time row, right side */
+
+
+/* Calendar: let cells shrink so the grid never overflows the card */
+.pch-cal-cell, .pch-cal-dow span { min-width:0; box-sizing:border-box; }
+.pch-cal-tithi, .pch-cal-paksha { text-align:center; }
+@media (max-width:400px) {
+  .pch-cal-card { padding:12px 6px 10px; }
+  .pch-cal-dow, .pch-cal-grid { gap:2px; }
+}
+
+/* Muhurt: auspicious dates of the month for particular works (plain list style: green label + bold dates) */
+#pch-muhurt-dates-section .about-card { padding: 4px 20px; border-radius: 24px; }
+.pch-mdate-row { padding: 10px 0; border-bottom: 1px solid var(--border); line-height: 1.7; }
+.pch-mdate-row:last-child { border-bottom: none; }
+.pch-mdate-label { font-size: 15px; font-weight: 700; color: #1E7A4A; margin-right: 4px; }
+.pch-mdate-days { font-size: 15px; font-weight: 600; color: var(--ink); }
+.pch-mdate-none { font-weight: 400; color: var(--ink-soft); }
+.pch-mdate-day.is-today { display: inline-block; min-width: 26px; padding: 0 5px; margin: 0 1px; text-align: center; line-height: 1.5; border-radius: 6px; background: var(--indigo); color: #fff; font-weight: 700; }
+body.dark-mode .pch-mdate-label { color: #6FD09A; }
+.pch-mdate-nav { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pch-mdate-navbtn { width: 32px; height: 32px; font-size: 20px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pch-mdate-month { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 118px; padding: 6px 8px; border-radius: 999px; background: var(--indigo); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+
+/* ── Geo & Timestamp card: [location] | [time] | [Change] ──
+   One flex row: location | sep | time | sep | Change. `space-between` hands any spare width out to the
+   four gaps equally, so the space around BOTH separators is always identical; `gap` is the minimum
+   they never drop below. A short place leaves the gaps wide, a long place eats them down to the
+   minimum and then wraps (max 2 lines) instead of clipping. The time simply moves with it. */
+.pch-gt { padding: 0 16px; scroll-margin-top: 12px; }
+.pch-gt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+.pch-gt-sec { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pch-gt-sec--loc { flex: 0 1 auto; }
+.pch-gt-sec--time, .pch-gt-sec--change { flex: 0 0 auto; }
+.pch-gt-sep { flex: 0 0 1px; align-self: center; width: 1px; height: 24px; background: var(--border); }
+.pch-gt-ico { flex-shrink: 0; font-size: 17px; line-height: 1; }
+.pch-gt-val { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.pch-gt-placeval { text-align: left; }
+.pch-gt-placeval { overflow: hidden; white-space: nowrap; }
+.pch-gt-placename { display: inline-block; white-space: nowrap; }
+.pch-gt-placeval.is-sliding .pch-gt-placename { animation: pchGtSlide var(--pch-slide-dur, 6s) ease-in-out infinite alternate; will-change: transform; }
+@keyframes pchGtSlide { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--pch-slide, 0)); } }
+@media (prefers-reduced-motion: reduce) { .pch-gt-placeval.is-sliding { text-overflow: ellipsis; } .pch-gt-placeval.is-sliding .pch-gt-placename { display: inline; } }
+.pch-gt-time { white-space: nowrap; }
+.pch-gt-note { padding: 0 0 10px; font-size: 11.5px; line-height: 1.4; color: var(--ink-soft); text-align: center; }
+.pch-gt-note:empty { display: none; }
+.pch-gt-change { flex-shrink: 0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--indigo); background: var(--indigo-pale); border: 1px solid var(--indigo); border-radius: 999px; padding: 7px 16px; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.pch-gt-change:active { transform: scale(.96); }
+@media (max-width: 400px) {
+  .pch-gt { padding: 0 10px; }
+  .pch-gt-row { gap: 9px; }
+  .pch-gt-sec { gap: 5px; }
+  .pch-gt-ico { font-size: 15px; }
+  .pch-gt-val { font-size: 13px; }
+  .pch-gt-change { font-size: 12px; padding: 6px 12px; }
+}
+@media (max-width: 340px) {
+  .pch-gt-row { gap: 7px; }
+  .pch-gt-sec--loc .pch-gt-ico, .pch-gt-sec--time .pch-gt-ico { display: none; }
+}
+
+/* ── Change Location & Time: popup (same look as the profile popup) ── */
+#pch-location-section.is-popup {
+  position: fixed; inset: 0; z-index: 10000; margin: 0; padding: 16px;
+  background: rgba(20, 15, 10, 0.55);
+  display: flex; align-items: center; justify-content: center; overflow-y: auto;
+}
+#pch-location-section.is-popup .pch-loc-sheet {
+  position: relative; width: 100%; max-width: 400px; max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--surface); color: var(--ink); border-radius: 24px; padding: 22px 20px 20px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.28);
+}
+#pch-location-section.is-popup .pch-loc-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 34px; margin-bottom: 12px; }
+#pch-location-section.is-popup .about-section-title { margin: 0; text-align: center; font-size: 18px; font-weight: 700; padding: 0 40px; }
+#pch-location-section.is-popup .about-card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   Location · Date · Time picker (three divided parts + OK)
+   Same row language as the "स्थान, समय व दिनांक" container: icon + label + value,
+   hairline between parts. Choices stay a draft until OK.
+   ══════════════════════════════════════════════════════════════════ */
+.lm-sec { padding: 14px 0; border-top: 1px solid var(--border); }
+.lm-sec:first-child { border-top: 0; padding-top: 2px; }
+.lm-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; min-width: 0; }
+.lm-ico { flex-shrink: 0; font-size: 15px; line-height: 1; transform: translateY(1px); }
+.lm-label { flex-shrink: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.lm-label::after { content: ' :'; }
+.lm-val { min-width: 0; flex: 1 1 auto; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.lm-val.is-empty { color: var(--ink-soft); }
+
+/* toggle buttons (GPS · आज · अभी · सूर्योदय) */
+.lm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 14px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--ink);
+  font-family: 'Figtree','Hind',sans-serif; font-size: 13.5px; font-weight: 600;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.lm-btn:hover { background: var(--indigo-pale); border-color: var(--indigo); }
+.lm-btn:focus-visible, .lm-input:focus-visible, .lm-ok:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.lm-btn.is-active, .lm-btn[aria-pressed="true"] {
+  background: var(--indigo-pale); border-color: var(--indigo); color: var(--indigo); font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--indigo);
+}
+.lm-btn.is-busy { cursor: progress; }
+.lm-btn.is-busy .lm-btn-ico { animation: lmPulse 0.9s ease-in-out infinite; }
+@keyframes lmPulse { 50% { opacity: .3; transform: scale(.85); } }
+.lm-btn-ico { width: 18px; height: 18px; flex-shrink: 0; }
+/* one line per block: quick-select button(s) · "or" · input */
+.lm-loc-row { display: flex; gap: 6px; align-items: center; }
+.lm-gps { flex: 0 0 auto; padding: 0 12px; }
+
+/* date / time boxes */
+.lm-row { display: flex; gap: 6px; align-items: center; }
+.lm-row > .lm-btn { flex: 0 0 auto; }
+.lm-row-date > .lm-btn { min-width: 64px; padding: 0 12px; }
+.lm-quick { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+.lm-quick .lm-btn { flex: 0 0 auto; padding: 0 9px; gap: 5px; font-size: 13px; }
+.lm-quick .lm-btn-ico { width: 15px; height: 15px; }
+/* "or" between quick-select and manual input */
+.lm-or { flex: 0 0 auto; font-size: 12px; font-weight: 600; line-height: 1; color: var(--ink-soft); }
+.lm-input {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 8px 0 10px; border-radius: 14px;
+  border: 1.5px solid var(--border); background: var(--bg); color: var(--ink);
+  font-family: 'Figtree','Hind',sans-serif; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.lm-input.is-active { background: var(--indigo-pale); border-color: var(--indigo); box-shadow: inset 0 0 0 1px var(--indigo); color: var(--indigo); }
+.lm-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; }
+
+/* manual search box: icon · text · (✓ once a place is chosen) */
+.lm-search {
+  position: relative; display: flex; align-items: center; flex: 1 1 0; box-sizing: border-box; min-width: 0;
+  border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg);
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.lm-search:focus-within { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(63,60,154,0.14); }
+.lm-search-ico { flex-shrink: 0; width: 18px; height: 18px; margin-left: 13px; color: var(--ink-soft); }
+#lm-search-input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px 0 9px; border: 0; outline: 0; background: transparent;
+  font-family: 'Figtree','Hind',sans-serif; font-size: 14px; font-weight: 500; color: var(--ink);
+}
+#lm-search-input::placeholder { color: var(--ink-soft); opacity: .8; font-weight: 400; }
+.lm-search-tick { display: none; margin-right: 13px; font-size: 14px; font-weight: 800; color: var(--indigo); }
+.lm-search.is-selected { background: var(--indigo-pale); border-color: var(--indigo); box-shadow: inset 0 0 0 1px var(--indigo); }
+.lm-search.is-selected .lm-search-ico { color: var(--indigo); }
+.lm-search.is-selected #lm-search-input { color: var(--indigo); font-weight: 700; }
+.lm-search.is-selected .lm-search-tick { display: block; }
+
+/* search results — inline list, so nothing gets clipped inside the scrolling popup */
+.lm-results { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 208px; overflow-y: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.lm-results[hidden] { display: none; }
+.lm-res { padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.lm-res + .lm-res { margin-top: 1px; }
+.lm-res:hover, .lm-res.is-hot { background: var(--indigo-pale); }
+.lm-res-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+.lm-res-sub { margin-top: 1px; font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
+.lm-res-note { padding: 10px; font-size: 13px; color: var(--ink-soft); cursor: default; }
+.lm-res-note:hover { background: transparent; }
+
+.lm-status { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.lm-status:empty { display: none; }
+
+.lm-actions { display: flex; justify-content: center; padding-top: 16px; border-top: 1px solid var(--border); }
+.lm-ok {
+  min-width: 150px; min-height: 46px; padding: 0 36px; border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+  font-family: 'Figtree','Hind',sans-serif; font-size: 15px; font-weight: 700; letter-spacing: .02em;
+  background: linear-gradient(160deg, var(--hero-b), var(--indigo));
+  box-shadow: 0 14px 26px -14px rgba(54,49,140,0.8); transition: filter .15s, opacity .15s;
+}
+.lm-ok:hover { filter: brightness(1.06); }
+.lm-ok:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; filter: none; }
+
+/* first open with no place yet (inline, not popup): only the place part is relevant */
+#pch-location-section:not(.is-popup) .lm-sec-hide-inline { display: none; }
+
+body.dark-mode .lm-btn.is-active, body.dark-mode .lm-btn[aria-pressed="true"],
+body.dark-mode .lm-input.is-active, body.dark-mode .lm-search.is-selected #lm-search-input,
+body.dark-mode .lm-search.is-selected .lm-search-ico, body.dark-mode .lm-search-tick { color: #B9B6F5; }
+
+/* narrow phones (≤360px): keep the 3-across time row from clipping */
+@media (max-width: 360px) {
+  .lm-row, .lm-loc-row { gap: 6px; }
+  .lm-btn-ico { width: 16px; height: 16px; }
+  .lm-btn { padding: 0 10px; font-size: 13px; }
+  .lm-quick .lm-btn { padding: 0 7px; font-size: 12.5px; }
+  .lm-quick .lm-btn-ico { display: none; }
+  .lm-input { padding: 0 6px 0 8px; font-size: 13px; }
+  #lm-time::-webkit-calendar-picker-indicator { display: none; }   /* the whole box still opens the picker */
+}
+
+/* red "live" dot before अभी */
+.lm-live-dot { position: relative; flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; background: #E5352B; }
+.lm-live-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid #E5352B; opacity: 0; animation: lmLive 1.6s ease-out infinite; }
+@keyframes lmLive { 0% { transform: scale(.5); opacity: .7; } 100% { transform: scale(1.15); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lm-live-dot::after, .lm-btn.is-busy .lm-btn-ico { animation: none; } }
+
+/* picker title: underlined, no × (outside tap / Esc cancel) */
+#pch-location-section #lm-title { text-decoration: none; }
+#pch-location-section.is-popup #lm-title { padding: 0; }
+
+/* a little more air between the title and the first part */
+#pch-location-section.is-popup .pch-loc-head { margin-bottom: 20px; }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   Black frosted-glass modals — profile (+ photo crop) and Change Location & Time.
+   Subtle dark overlay + backdrop blur behind; a translucent black glass card in front.
+   Colour tokens are re-declared on the cards, so all content inside (text, inputs, chips,
+   buttons) switches to light-on-dark automatically, in both light and dark app themes.
+   ══════════════════════════════════════════════════════════════════ */
+.profile-modal,
+#pch-location-section.is-popup {
+  inset: 0;                                /* full screen: overlay + blur also cover the top bar */
+  margin: 0 !important;                    /* the Panchang page's 20px top gap rule must not push the overlay down */
+  background: rgba(4, 4, 10, 0.46);
+  -webkit-backdrop-filter: blur(4px) saturate(115%);
+  backdrop-filter: blur(4px) saturate(115%);
+  overscroll-behavior: contain;
+  animation: glassFade .22s ease-out both;
+}
+body .profile-modal-card,
+body.dark-mode .profile-modal-card,
+#pch-location-section.is-popup .pch-loc-sheet {
+  --ink: #F4F3FC;
+  --ink-soft: rgba(236, 234, 250, 0.68);
+  --border: rgba(255, 255, 255, 0.14);
+  --surface: rgba(255, 255, 255, 0.07);
+  --bg: rgba(255, 255, 255, 0.07);
+  --bg-deep: rgba(255, 255, 255, 0.11);
+  --indigo: #6C67DC;
+  --indigo-pale: rgba(143, 138, 242, 0.20);
+  color: var(--ink);
+  background: linear-gradient(155deg, rgba(34, 34, 48, 0.62), rgba(8, 8, 14, 0.78)) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  backdrop-filter: blur(12px) saturate(130%);
+  max-height: calc(100vh - 32px);
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color-scheme: dark;
+}
+.profile-modal-card .profile-input,
+.profile-modal-card .lm-input,
+#pch-location-section.is-popup .lm-input,
+#pch-location-section.is-popup #lm-search-input { color-scheme: dark; }
+.profile-modal-card .profile-input::placeholder,
+#pch-location-section.is-popup #lm-search-input::placeholder { color: rgba(236, 234, 250, 0.5); }
+.profile-modal-card .profile-modal-close { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: var(--ink-soft); }
+.profile-modal-card .profile-btn-danger { color: #F2928F; border-color: rgba(242, 146, 143, 0.4); }
+.profile-modal-card .profile-btn-danger:hover { background: rgba(242, 146, 143, 0.12); }
+.profile-modal-card .profile-error { color: #F2928F; }
+/* active chips / picked values: lighter accent text for contrast on glass */
+#pch-location-section.is-popup .lm-btn.is-active, #pch-location-section.is-popup .lm-btn[aria-pressed="true"],
+#pch-location-section.is-popup .lm-input.is-active,
+#pch-location-section.is-popup .lm-search.is-selected #lm-search-input,
+#pch-location-section.is-popup .lm-search.is-selected .lm-search-ico,
+#pch-location-section.is-popup .lm-search-tick { color: #C9C6FA; }
+#pch-location-section.is-popup .lm-results { background: rgba(16, 16, 26, 0.96); }
+#pch-location-section.is-popup .lm-search { background: var(--bg); }
+@keyframes glassFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gpsRise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .profile-modal, #pch-location-section.is-popup { animation: none; } }
+
+
+/* Calendar: Purnima / Amavasya moon icon to the right of the date number (number stays centred).
+   The moon used to be absolutely positioned at left:100% of the number with a fixed 11px size. Cells are
+   fluid (≈37–51px on phones, ≈58px on desktop) while the digits and the icon are fixed-size, so on a phone
+   the icon — most visibly beside a two-digit date such as 24 — was pushed past the cell's right edge.
+   Now the number row is a 3-column grid [1fr | number | 1fr]: the equal side columns keep the number
+   exactly centred (same as every other date), and the moon lives in the right column, shrinking to the
+   space that is really left so it can never leave its cell. On desktop there is room for the full 11px,
+   so nothing changes there. */
+.pch-cal-num { position: relative; display: inline-block; }
+.pch-cal-num.has-moon {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; width: 100%;
+}
+.pch-cal-num.has-moon > .pch-cal-d { grid-column: 2; }
+.pch-cal-moon {
+  grid-column: 3; justify-self: start;
+  margin-left: 3px; width: 11px; max-width: calc(100% - 3px); min-width: 5px;
+  height: auto; aspect-ratio: 1 / 1; border-radius: 50%; display: block; pointer-events: none;
+}
+.pch-cal-moon.is-purnima {
+  background: radial-gradient(circle at 36% 32%, #FFF1B8 0%, #FFD24A 38%, #E9A21B 78%, #C98410 100%);
+  box-shadow: 0 0 4px 1px rgba(255,200,40,.75), inset 0 0 0 .5px rgba(160,100,0,.45);
+}
+.pch-cal-moon.is-amavasya {
+  background: radial-gradient(circle at 36% 32%, #8D8BB8 0%, #4B4A78 42%, #26254A 80%, #15142E 100%);
+  box-shadow: 0 0 3px 1px rgba(50,48,110,.55), inset 0 0 0 .5px rgba(255,255,255,.18);
+}
+.pch-cal-cell.is-sel .pch-cal-moon { box-shadow: 0 0 0 1.5px #fff, 0 0 4px 1px rgba(0,0,0,.25); }
+body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at 36% 32%, #B3B1E0 0%, #6A68A8 45%, #3A3877 85%); }
+
+/* ── Change toast (panchang.js → pchToastShow): "🔔 पंचांग अपडेट" when tithi / nakshatra / yoga / karana /
+   rashi / choghadiya / kaal change while the page is live. Hidden until .on; tap to dismiss. ── */
+#pch-toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 10040;
+  box-sizing: border-box; width: min(calc(100vw - 24px), 456px); padding: 12px 14px 10px;
+  background: linear-gradient(155deg, rgba(34, 34, 48, 0.95), rgba(8, 8, 14, 0.98)); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px;
+  box-shadow: 0 18px 40px -12px rgba(0,0,0,.55);
+  opacity: 0; visibility: hidden; pointer-events: none; cursor: default;
+  overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  transform: translate(-50%, 24px);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.1), visibility 0s linear .3s;
+}
+#pch-toast.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.1); }
+.pcht-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: #F0D9A4; }
+.pcht-time { font-weight: 600; color: rgba(255,255,255,.75); white-space: nowrap; }
+.pcht-line { padding: 6px 0; font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.95); border-top: 1px solid rgba(255,255,255,.12); }
+.pcht-line b { font-weight: 700; color: #fff; }
+.pcht-line.good b { color: #7FE0A8; }
+.pcht-line.bad b { color: #FFA29B; }
+.pcht-more { padding-top: 6px; font-size: 12px; color: rgba(255,255,255,.7); border-top: 1px solid rgba(255,255,255,.12); }
+/* auto-dismiss progress bar (filled from 0 to 100% by panchang.js; pauses while the toast is pressed and held) */
+.pcht-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.14); pointer-events: none; }
+.pcht-bar > i { display: block; width: 100%; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: left center; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { #pch-toast, #pch-toast.on { transition: none; } }
+
+/* New-Year events: click to show details */
+.vrat-has-meta { cursor: pointer; }
+.vrat-meta { display: none; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--indigo-pale); font-size: 12px; line-height: 1.5; color: var(--ink); }
+.vrat-has-meta.open .vrat-meta { display: block; }
+.vrat-meta-note { margin-top: 4px; font-weight: 600; color: var(--ink-soft); }
+
+/* About Us: Developer card (founder + company info) */
+.dev-card { padding: 20px 16px 16px; }
+.dev-founder { display: flex; flex-direction: column; align-items: center; text-align: center; padding-bottom: 18px; }
+.dev-photo { width: 96px; height: 96px; border-radius: 50%; padding: 4px; background: var(--bg-deep); box-shadow: 0 0 0 1.5px var(--brass); overflow: hidden; }
+.dev-photo img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #000; }
+.dev-name { margin-top: 14px; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; color: var(--ink); }
+.dev-role { margin-top: 4px; font-family: var(--serif); font-size: 14.5px; font-weight: 600; color: var(--ink-soft); }
+.dev-social { display: flex; gap: 24px; margin-top: 14px; }
+.dev-social a { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--ink-soft); transition: color .15s, border-color .15s, background .15s, transform .15s; }
+.dev-social a svg { width: 17px; height: 17px; }
+.dev-social a:hover, .dev-social a:focus-visible { color: var(--indigo); border-color: var(--brass); background: var(--indigo-pale); transform: translateY(-1px); }
+/* Company information (below Founder) */
+.dev-company { position: relative; padding-top: 22px; text-align: center; }
+.dev-company::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--brass) 50%, transparent); opacity: .7; }
+.dev-company-eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--brass); }
+.dev-company-name { margin: 8px auto 0; font-family: var(--serif); font-size: clamp(21px, 6.4vw, 26px); font-weight: 600; letter-spacing: .005em; line-height: 1.2; color: var(--ink); text-wrap: balance; }
+.dev-company-cin { margin-top: 10px; font-size: 11.5px; font-weight: 500; letter-spacing: .06em; color: var(--ink-soft); }
+.dev-company-cin span { font-variant-numeric: tabular-nums; letter-spacing: .08em; color: var(--ink); }
+.dev-company-list { list-style: none; margin: 22px 0 0; padding: 0; text-align: left; }
+.dev-company-row:last-child { padding-bottom: 2px; }
+.dev-company-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 2px; border-top: 1px solid var(--border); }
+.dev-company-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--brass); }
+.dev-company-icon svg { display: block; width: 100%; height: 100%; }
+.dev-company-text { min-width: 0; flex: 1; }
+.dev-company-label { font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+.dev-company-value { margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.dev-company-value a { color: var(--indigo); font-weight: 400; text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s, color .15s; }
+.dev-company-value a:hover, .dev-company-value a:focus-visible { border-bottom-color: currentColor; }
+body.dark-mode .dev-company-value a { color: #B9B6F5; }
+@media (max-width: 420px) {
+  .dev-name { font-size: 20px; }
+}
+
+
+/* Compact settings-page header (Account, App, Contact, About) */
+.settings-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+}
+.settings-header .profile-back {
+  position: static; top: auto; left: auto; flex-shrink: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.settings-header .profile-back svg { stroke: var(--ink); }
+.settings-header .sh-title {
+  margin: 0; flex: 1; min-width: 0;
+  font-family: var(--sans, inherit); font-size: 16px; font-weight: 600;
+  line-height: 1.3; letter-spacing: 0.01em; color: #25226A;
+  text-align: center;
+  text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px;
+}
+/* invisible spacer equal to back-button width so the title is truly centred */
+.settings-header::after { content: ''; width: 38px; height: 38px; flex-shrink: 0; }
+
+/* Footer: the card divider rule (.dev-company::before) leaked onto the footer's company name; remove only that extra line */
+.about-footer .dev-company::before { content: none; display: none; }
+body.dark-mode .settings-header .sh-title { color: #B9B6F5; }
+
+/* Contact Us: compact "Copy" button on the same row, right-aligned */
+.contact-copy-row { display: flex; align-items: center; gap: 12px; }
+.contact-copy-row .contact-email-link { flex: 1; min-width: 0; }
+.copy-inline-btn {
+  width: auto; margin-top: 0; flex-shrink: 0; align-self: center;
+  padding: 8px 16px; border-radius: 10px; font-size: 13px;
+}
+.about-card .copy-email-note:empty { display: none; }
+.about-card .copy-email-note { margin-top: 10px; min-height: 0; }
+/* Grievance Officer card: the copy note follows the row, so drop the row's divider line */
+
+/* Contact Us: icon-only action buttons (mail / call) */
+.icon-action-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0; text-decoration: none; box-sizing: border-box;
+}
+.icon-action-btn svg { width: 20px; height: 20px; }
+
+/* Icon-only actions: no box, just a properly sized icon (tap area kept) */
+.icon-action-btn,
+.icon-action-btn:hover,
+.icon-action-btn:active {
+  background: none; border: none; box-shadow: none; border-radius: 0;
+  width: 44px; height: 44px; color: var(--indigo);
+}
+.icon-action-btn:hover { color: var(--brass); }
+.icon-action-btn:active { transform: scale(0.92); }
+.icon-action-btn svg { width: 28px; height: 28px; }
+
+/* Grievance Officer: founder photo inside the existing icon box (same size and shape) */
+
+/* Contact Us: Grievance Officer row merged into the "Reach us at" card */
+.contact-row-sep { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.contact-email-icon.has-photo { overflow: hidden; padding: 0; background: none; }
+.contact-email-icon.has-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+
+/* Grievance Officer: name and number on one line (wrap only at spaces if the screen is very narrow) */
+.contact-value-inline { font-size: 14px; word-break: normal; overflow-wrap: break-word; }
+
+/* Header auto-hide on scroll down, reveal on scroll up (transform only: no layout shift) */
+.header { transition: transform .26s ease; will-change: transform; }
+.header.header-hidden { transform: translateX(-50%) translateY(-100%); }
+@media (prefers-reduced-motion: reduce) { .header { transition: none; } }
+
+/* Themed page headers (Full Panchang + element timeline pages): one layout, per-page artwork.
+   Same top/bottom space (18px); title sits on the back button's line and stays centred. */
+.about-banner.ab-themed { padding: 18px 64px 18px; }
+.about-banner.ab-themed::before { content: none; }
+.about-banner.ab-themed .profile-back { top: 18px; z-index: 2; }
+.about-banner.ab-themed .ab-title { position: relative; z-index: 1; line-height: 38px; }
+.about-banner.ab-themed .ab-sub { position: relative; z-index: 1; margin-top: 4px; line-height: 1.5; }
+.ab-art { position: absolute; inset: 0; z-index: 0; color: var(--brass); opacity: .34; pointer-events: none; }
+.ab-art svg { display: block; width: 100%; height: 100%; }
+
+/* Full Panchang page: transition time ("… तक") on its own line under the value */
+#fpch-panchang-grid .pch-tak { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); }
+
+/* ═══ Maroon tokens (Kaal / Choghadiya "bad" items) and the Hora (होरा) blocks; Hora uses its own --hora-* (indigo) tokens ═══ */
+:root { --maroon: #7B1E34; --maroon-solid: #7B1E34; --maroon-deep: #5A1224; --maroon-pale: #F8EBEE; --maroon-line: rgba(123,30,52,0.25); }
+body.dark-mode { --maroon: #E58AA0; --maroon-solid: #9C2F4B; --maroon-deep: #6E1C32; --maroon-pale: rgba(229,138,160,0.14); --maroon-line: rgba(229,138,160,0.34); }
+.sec-more-btn--saffron { background: var(--saffron-pale); color: var(--saffron); border-color: rgba(0,0,0,0.04); }
+.sec-more-btn--saffron:hover { background: var(--saffron-solid); color: #fff; border-color: var(--saffron-solid); }
+#page-hora .about-banner { background: linear-gradient(170deg, var(--hora-deep) 0%, var(--hero-b) 100%); }
+.pch-hora-card { padding-top: 6px; padding-bottom: 6px; }   /* border: the default .about-card one, as on the Kaal card */
+.pch-hora-row { padding: 11px 0; border-bottom: 1px solid var(--border); }
+.pch-hora-row:last-child { border-bottom: none; }
+.pch-hora-time { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.pch-hora-name { font-size: 15.5px; font-weight: 700; color: var(--hora); margin-top: 3px; line-height: 1.3; }
+.pch-hora-short { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.5; }
+.pch-hora-row.is-live { background: var(--hora-pale); border: none; border-radius: 14px; padding: 8px 13px; margin: 4px -6px; }
+.pch-hora-row.is-live .pch-hora-time { color: var(--ink); }
+.pch-hora-live { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 99px; background: var(--hora-solid); color: #fff; line-height: 1.5; }
+/* detail page */
+.pch-hora-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pch-hora-st { font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; line-height: 1.5; }
+.pch-hora-st--next { background: var(--hora-pale); color: var(--hora); border: 1px solid var(--hora-line); }
+.pch-hora-st--past { background: var(--border); color: var(--ink-soft); }
+.pch-hora-row.is-past { opacity: 0.6; }
+.pch-hora-tasks { list-style: none; margin: 6px 0 0; padding: 0; }
+.pch-hora-tasks li { position: relative; padding-left: 14px; font-size: 13px; line-height: 1.55; color: var(--ink); }
+.pch-hora-tasks li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--hora-solid); }
+/* Hora home card: name on the left, "लाइव" tag + time on the right, task line below */
+.pch-hora-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pch-hora-line .pch-hora-name { margin-top: 0; flex: 1 1 auto; min-width: 0; text-align: left; }
+.pch-hora-line .pch-hora-time { flex: 0 0 auto; justify-content: flex-end; text-align: right; white-space: nowrap; }
+.pch-hora-live--hi { letter-spacing: 0; font-size: 11px; }
+
+
+/* Live indicator: blinking red dot (replaces the "अभी" text tags) */
+.pch-live-dot { position: relative; display: inline-block; flex: 0 0 auto; width: 9px; height: 9px; margin: 0 8px; border-radius: 50%; background: var(--dot, #E5352B); vertical-align: 1px; }
+.pch-live-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--dot, #E5352B); opacity: 0; animation: lmLive 1.6s ease-out infinite; }
+.pch-live-dot { animation: pchLiveBlink 1.2s ease-in-out infinite; }
+@keyframes pchLiveBlink { 50% { opacity: .35; } }
+.pch-hora-time .pch-live-dot { margin: 0 2px 0 0; }
+@media (prefers-reduced-motion: reduce) { .pch-live-dot, .pch-live-dot::after { animation: none; } }
+
+/* Dot colour follows the element it sits in */
+.pch-live-dot--good { --dot: #1E7A4A; }
+.pch-live-dot--bad { --dot: #B23A2E; }
+.pch-live-dot--neutral { --dot: var(--brass); }
+.pch-hora-time .pch-live-dot { --dot: #1E7A4A; }
+.pch-item.pch-good .pch-live-dot { --dot: #1E7A4A; }
+.pch-item.pch-bad .pch-live-dot { --dot: #B23A2E; }
+.vrat-name .pch-live-dot { --dot: var(--indigo); }
+.hol-name .pch-live-dot { --dot: #2E7D6B; }
+body.dark-mode .pch-live-dot--good, body.dark-mode .pch-item.pch-good .pch-live-dot { --dot: #6FD09A; }
+body.dark-mode .pch-live-dot--bad, body.dark-mode .pch-item.pch-bad .pch-live-dot { --dot: #F2928F; }
+body.dark-mode .hol-name .pch-live-dot { --dot: #7FD6BE; }
+body.dark-mode .vrat-name .pch-live-dot { --dot: #B9B6F5; }
+
+/* Live pill: blinking dot + "अभी" / "आज" text in a pill-shaped box */
+.pch-live-pill { --pill-c: #E5352B; display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; margin: 0 6px; padding: 2px 9px 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: 1px; color: #fff; background: var(--pill-c); border: 1px solid var(--pill-c); }
+.pch-live-pill > .pch-live-dot { --dot: #fff; width: 7px; height: 7px; margin: 0; vertical-align: 0; }
+.pch-live-pill > .pch-live-dot::after { inset: -3px; }
+.pch-live-pill--good, .pch-item.pch-good .pch-live-pill { --pill-c: #1E7A4A; }
+.pch-live-pill--bad, .pch-item.pch-bad .pch-live-pill { --pill-c: #B23A2E; }
+.pch-live-pill--neutral { --pill-c: var(--brass); }
+.pch-live-pill--hora, .pch-hora-time .pch-live-pill { --pill-c: #1E7A4A; }
+.pch-hora-time .pch-live-pill { margin: 0 2px 0 0; }
+.vrat-name .pch-live-pill { --pill-c: var(--indigo); }
+.hol-name .pch-live-pill { --pill-c: #2E7D6B; }
+body.dark-mode .pch-live-pill--good, body.dark-mode .pch-item.pch-good .pch-live-pill { --pill-c: #6FD09A; }
+body.dark-mode .pch-live-pill--bad, body.dark-mode .pch-item.pch-bad .pch-live-pill { --pill-c: #F2928F; }
+body.dark-mode .pch-live-pill--hora, body.dark-mode .pch-hora-time .pch-live-pill { --pill-c: #6FD09A; }
+body.dark-mode .vrat-name .pch-live-pill { --pill-c: #B9B6F5; }
+body.dark-mode .hol-name .pch-live-pill { --pill-c: #7FD6BE; }
+
+/* Kaal + Choghadiya cards: "bad" (red) items use maroon instead */
+#pch-muhurt-grid .pch-item.pch-bad .pch-value,
+.pch-chogh-name.bad { color: var(--maroon); }
+#pch-muhurt-grid .pch-item.pch-bad .pch-live-pill,
+.pch-chogh-time .pch-live-pill--bad { --pill-c: var(--maroon-solid); }
+body.dark-mode #pch-muhurt-grid .pch-item.pch-bad .pch-value,
+body.dark-mode .pch-chogh-name.bad { color: var(--maroon); }
+body.dark-mode #pch-muhurt-grid .pch-item.pch-bad .pch-live-pill,
+body.dark-mode .pch-chogh-time .pch-live-pill--bad { --pill-c: #E58AA0; }
+
+/* ═══ Vrat-Tyohar (व्रत-त्योहार): saffron (--saffron-*) — button, page banner, date badge, live pill, details panel, month nav ═══ */
+.vrat-date-badge { background: linear-gradient(160deg, var(--saffron-deep), var(--saffron-solid)); box-shadow: 0 8px 16px -8px rgba(123,30,52,0.6); }
+.vrat-name .pch-live-pill { --pill-c: var(--saffron-solid); }
+.vrat-meta { background: var(--saffron-pale); border-color: var(--saffron-line); }
+.vrat-win-ico { color: var(--saffron); opacity: 1; }
+#page-vrattyohar .about-banner { background: linear-gradient(170deg, var(--saffron-deep) 0%, #7B1E34 100%); }
+#page-vrattyohar .pch-cal-nav { background: var(--saffron-pale); color: var(--saffron); border-color: var(--saffron-line); }
+#page-vrattyohar .pch-cal-month { color: var(--saffron); }
+body.dark-mode .vrat-date-badge { background: linear-gradient(160deg, var(--saffron-deep), var(--saffron-solid)); box-shadow: 0 8px 16px -8px rgba(0,0,0,0.6); }
+body.dark-mode .vrat-name .pch-live-pill { --pill-c: #E58AA0; }
+body.dark-mode #page-vrattyohar .about-banner { background: linear-gradient(170deg, #3A0B18 0%, var(--saffron-deep) 100%); }
+
+/* ═══ Section tokens: --hol-* (near-black, Public Holidays live pill / nav) and --hora-* (indigo, Hora) ═══ */
+:root { --hol: #17171C; --hol-solid: #17171C; --hol-deep: #000000; --hol-pale: #EFEFF2; --hol-line: rgba(23,23,28,0.28);
+  --hora: #3F3C9A; --hora-solid: #3F3C9A; --hora-deep: #1D1C50; --hora-pale: #ECEBF8; --hora-line: rgba(63,60,154,0.28); }
+body.dark-mode { --hol: #E6E6EE; --hol-solid: #3B3B46; --hol-deep: #0A0A0E; --hol-pale: rgba(255,255,255,0.08); --hol-line: rgba(255,255,255,0.24);
+  --hora: #B9B6F5; --hora-solid: #6C67DC; --hora-deep: #11122B; --hora-pale: rgba(124,120,230,0.16); --hora-line: rgba(185,182,245,0.30); }
+
+/* ═══ Public Holidays (सार्वजनिक अवकाश): banner, live pill, month nav use --hol-* tokens; date badge, chips, filter, button are green (see top rules + .sec-more-btn--green) ═══ */
+.hol-name .pch-live-pill { --pill-c: var(--hol-solid); }
+#page-holidays .about-banner { background: linear-gradient(170deg, #1B5E4E 0%, #2E7D6B 100%); }
+#page-holidays .pch-cal-nav { background: var(--hol-pale); color: var(--hol); border-color: var(--hol-line); }
+#page-holidays .pch-cal-month { color: var(--hol); }
+body.dark-mode .hol-name .pch-live-pill { --pill-c: #5C5C6B; }
+body.dark-mode #page-holidays .about-banner { background: linear-gradient(170deg, #0A241D 0%, #174A3D 100%); }
+.hol-name .pch-live-pill > .pch-live-dot, body.dark-mode .hol-name .pch-live-pill > .pch-live-dot { --dot: #fff; }
+
+/* ═══ Muhurt card: month-name box + highlighted date use the shubh green (same #1E7A4A as the work labels) ═══ */
+.pch-mdate-month { background: #1E7A4A; }
+.pch-mdate-day.is-today { background: #1E7A4A; }
+body.dark-mode .pch-mdate-month, body.dark-mode .pch-mdate-day.is-today { background: #2A8F5A; }
+
+/* ═══ Choghadiya: highlight the running slot, tinted by its own tone (shubh green / ashubh maroon / neutral brass) ═══ */
+.pch-chogh-row.is-live { border-bottom: none; border-radius: 14px; padding: 6px 13px; margin: 4px -6px; }
+.pch-chogh-row.is-live.is-good { background: rgba(30,122,74,0.10); }
+.pch-chogh-row.is-live.is-bad { background: var(--maroon-pale); }
+.pch-chogh-row.is-live.is-neutral { background: rgba(199,154,69,0.16); }
+.pch-chogh-row.is-live .pch-chogh-time { color: var(--ink); }
+body.dark-mode .pch-chogh-row.is-live.is-good { background: rgba(111,208,154,0.13); }
+body.dark-mode .pch-chogh-row.is-live.is-neutral { background: rgba(211,166,80,0.15); }
+
+/* Hora: non-live rows use the same name size as non-live Choghadiya rows (13px) */
+.pch-hora-row:not(.is-live) .pch-hora-name { font-size: 13px; }
+
+/* Choghadiya: live row name uses the same size as the live Hora row (15.5px) */
+.pch-chogh-row.is-live .pch-chogh-name { font-size: 15.5px; }
+
+/* ═══ Vrat-Tyohar / Public Holidays: highlight the item that is live (carries the "अभी" / "आज" pill) — saffron / near-black, like the Hora live row ═══ */
+.vrat-item:has(.pch-live-pill), .hol-item:has(.pch-live-pill) { border-bottom: none; border-radius: 14px; padding: 9px 10px; margin: 4px -8px; }
+.vrat-item:has(.pch-live-pill) { background: var(--saffron-pale); }
+.hol-item:has(.pch-live-pill) { background: var(--hol-pale); }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   GPS consent section inside the Change card
+   Expands by height only (no fade): everything below moves down, the sheet scrolls if needed.
+   ══════════════════════════════════════════════════════════════════ */
+.lm-consent {
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows .28s ease, visibility 0s linear .28s;
+}
+.lm-consent.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .28s ease, visibility 0s; }
+.lm-consent-inner { min-height: 0; overflow: hidden; }
+.lm-consent-box {
+  position: relative; display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 13px 14px;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--indigo-pale); cursor: pointer;
+}
+.lm-consent-box input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; left: 14px; top: 13px; cursor: pointer; }
+.lm-consent-tick {
+  flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; box-sizing: border-box;
+  border: 2px solid var(--indigo); background: transparent; display: flex; align-items: center; justify-content: center;
+}
+.lm-consent-tick::after {
+  content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid #fff; border-width: 0 2.4px 2.4px 0;
+  transform: rotate(45deg) scale(0);
+}
+.lm-consent-box input:checked + .lm-consent-tick { background: var(--indigo); }
+.lm-consent-box input:checked + .lm-consent-tick::after { transform: rotate(45deg) scale(1); }
+.lm-consent-box input:focus-visible + .lm-consent-tick { outline: 2px solid var(--indigo); outline-offset: 3px; }
+.lm-consent-text { font-size: 13.5px; line-height: 1.65; color: var(--ink); }
+.lm-ok.is-gps { padding: 0 22px; }
+@media (prefers-reduced-motion: reduce) { .lm-consent, .lm-consent.is-open { transition: none; } }
+
+/* ══════════════════════════════════════════════════════════════════
+   Guided tour popup: how the place affects the Panchang (blurred backdrop; only the Change spot and OK are live)
+   ══════════════════════════════════════════════════════════════════ */
+.pch-info {
+  position: fixed; inset: 0; z-index: 10100; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(4, 4, 10, 0.40);
+  -webkit-backdrop-filter: blur(5px) saturate(115%); backdrop-filter: blur(5px) saturate(115%);
+  animation: glassFade .22s ease-out both;
+}
+.pch-info[hidden] { display: none; }
+.pch-info.is-tour { overflow: hidden; }
+.pch-info-card {
+  position: relative; width: 100%; max-width: 380px; margin: auto; padding: 0; text-align: center;
+  background: var(--surface); color: var(--ink); border: 0; border-radius: 28px;
+  box-shadow: 0 24px 60px -18px rgba(0,0,0,.55);
+  animation: gpsRise .35s cubic-bezier(.2,.8,.2,1) both;
+}
+.pch-info.is-tour .pch-info-card { position: fixed; margin: 0; width: calc(100% - 32px); max-width: 380px; }
+/* pointer toward the Change button (its x is set by JS) */
+.pch-info.is-tour .pch-info-card::after {
+  content: ''; position: absolute; left: var(--tour-arrow-x, 85%); width: 16px; height: 16px; margin-left: -8px;
+  background: var(--surface); transform: rotate(45deg); border-radius: 3px; bottom: -7px;
+}
+.pch-info.is-tour.is-below .pch-info-card::after { bottom: auto; top: -7px; background: var(--surface); }
+.pch-info-body { padding: 16px; }
+.pch-info-box { padding: 14px 15px; border-radius: 18px; text-align: left; background: var(--indigo-pale); }
+.pch-info-msg { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); }
+.pch-info-msg strong { font-weight: 800; }
+.pch-info-ok {
+  display: block; width: auto; min-width: 96px; min-height: 42px; margin: 14px auto 0; padding: 8px 28px; border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+  font: inherit; font-size: 14.5px; font-weight: 600; line-height: 1.4;
+  background: linear-gradient(160deg, var(--hero-b), var(--indigo));
+  box-shadow: 0 14px 26px -14px rgba(54,49,140,.8);
+}
+.pch-info-ok:hover { filter: brightness(1.06); }
+.pch-info-ok:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+/* the live copy of the Change button, placed over the real one by JS */
+.pch-info-spot {
+  position: fixed; z-index: 2; display: none; margin: 0; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; padding: 7px 16px; border-radius: 999px;
+  color: var(--indigo); background: var(--surface); border: 1px solid var(--indigo);
+  box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55);
+  -webkit-tap-highlight-color: transparent;
+}
+.pch-info.is-tour .pch-info-spot { display: block; animation: pchSpotPulse 1.6s ease-in-out infinite; }
+.pch-info-spot:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes pchSpotPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55); } 50% { box-shadow: 0 0 0 9px rgba(124,120,230,.18), 0 0 30px 8px rgba(124,120,230,.7); } }
+body.dark-mode .pch-info-spot { color: #B9B6F5; }
+@media (max-width: 360px) { .pch-info-spot { font-size: 12px; padding: 6px 12px; } }
+@media (prefers-reduced-motion: reduce) { .pch-info, .pch-info-card, .pch-info.is-tour .pch-info-spot { animation: none; } }
+
+/* Kaal / Muhurt and Panchang cards (home + full page): item names (राहु काल, तिथि, नक्षत्र …) in strong weight */
+#pch-muhurt-grid .pch-label,
+#pch-panchang-grid .pch-label,
+#fpch-panchang-grid .pch-label { font-weight: 700; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Home page cards: one padding system on the 4/8-pt grid (home page only; .about-card is shared with other pages)
+   grid cards 16px all round · list cards 16px sides, 8px top/bottom (each row adds its own padding) · calendar 12px (its cells add the rest)
+   ══════════════════════════════════════════════════════════════════ */
+#pch-content .about-card { padding: 16px; }
+/* list cards: 16px sides; top/bottom are tuned so the visible space above the first row and below the last row match (each row has its own padding) */
+#pch-content .about-card:has(> #pch-choghadiya-list) { padding: 5px 16px 8px; }
+#pch-content .about-card.pch-hora-card { padding: 3px 16px 4px; }
+#pch-content .about-card:has(> #pch-muhurt-dates-list) { padding: 2px 16px 0; }
+#pch-content .about-card:has(> #pch-vrat-list),
+#pch-content .about-card:has(> #pch-holiday-list) { padding: 0 16px; }
+#pch-content .about-card.pch-gt { padding: 0 16px; }
+#pch-content .pch-gt-row { padding: 16px 0; }
+#pch-content .about-card.pch-cal-card { padding: 12px 10px; }
+@media (max-width: 380px) { #pch-content .about-card.pch-cal-card { padding: 12px 8px; } }
+
+/* Live-row highlight box: same 8px gap from the card's top and left edges (and right, for symmetry) */
+#pch-content .pch-chogh-row.is-live, #pch-content .pch-hora-row.is-live,
+#pch-content .vrat-item:has(.pch-live-pill), #pch-content .hol-item:has(.pch-live-pill) { margin-left: -9px; margin-right: -9px; }
+#pch-content .pch-chogh-row.is-live:first-child { margin-top: 2px; }
+#pch-content .pch-hora-row.is-live:first-child { margin-top: 4px; }
+#pch-content .vrat-item:first-child:has(.pch-live-pill), #pch-content .hol-item:first-child:has(.pch-live-pill) { margin-top: 7px; }
+
+/* Home Hora card: non-live item name at the Choghadiya card's size (weight unchanged) */
+#pch-hora-list .pch-hora-row:not(.is-live) .pch-hora-name { font-size: 13px; }
+
+/* Choghadiya time text (live and non-live rows): same weight as the Hora card (size is already 12.5px in both) */
+#pch-choghadiya-list .pch-chogh-time,
+#chogh-full-prev .pch-chogh-time, #chogh-full-day .pch-chogh-time, #chogh-full-night .pch-chogh-time { font-weight: 600; }   /* home card + full Choghadiya page */
+
+/* Home Hora card: non-live rows use the Choghadiya card's row padding */
+#pch-hora-list .pch-hora-row:not(.is-live) { padding: 7px 0; }
+
+/* Home Choghadiya / Hora cards: the live "अभी" pill sits right after the item name; the time stays at the right edge.
+   (The time wrapper dissolves so the name, pill and time text become siblings of the row.) */
+#pch-choghadiya-list .pch-chogh-row.is-live .pch-chogh-time,
+#pch-hora-list .pch-hora-row.is-live .pch-hora-time { display: contents; }
+#pch-choghadiya-list .pch-chogh-row.is-live .pch-live-pill,
+#pch-hora-list .pch-hora-row.is-live .pch-live-pill { margin: 0 auto 0 8px; }
+#pch-hora-list .pch-hora-row.is-live .pch-hora-line .pch-hora-name { flex: 0 1 auto; }
+#pch-hora-list .pch-hora-row.is-live .pch-hora-time span:not(.pch-live-pill) { white-space: nowrap; }
+#pch-hora-list .pch-hora-row.is-live .pch-live-pill { margin-left: 0; }   /* the Hora line already has a 10px gap */
+
+
+/* Full Choghadiya + Hora pages: the "अभी" pill sits right after the item name (same as the home cards); the time stays at the right edge. */
+#chogh-full-prev .pch-chogh-row.is-live .pch-chogh-time,
+#chogh-full-day .pch-chogh-row.is-live .pch-chogh-time,
+#chogh-full-night .pch-chogh-row.is-live .pch-chogh-time { display: contents; }
+#chogh-full-prev .pch-chogh-row.is-live .pch-live-pill,
+#chogh-full-day .pch-chogh-row.is-live .pch-live-pill,
+#chogh-full-night .pch-chogh-row.is-live .pch-live-pill { margin: 0 auto 0 8px; }
+.pch-hora-row--full .pch-hora-top { gap: 8px; }
+.pch-hora-row--full .pch-hora-top .pch-hora-name { margin-top: 0; flex: 0 1 auto; min-width: 0; }
+.pch-hora-row--full .pch-hora-top > .pch-live-pill,
+.pch-hora-row--full .pch-hora-top > .pch-hora-st { margin: 0 auto 0 0; }
+.pch-hora-row--full .pch-hora-top .pch-hora-time { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
+.pch-hora-row--full .pch-hora-tasks { margin-top: 4px; }
+
+/* Hora "अभी" pill: use the Hora section's indigo (--hora-solid) in light and dark mode */
+.pch-live-pill--hora, .pch-hora-time .pch-live-pill, .pch-hora-row .pch-live-pill,
+body.dark-mode .pch-live-pill--hora, body.dark-mode .pch-hora-time .pch-live-pill, body.dark-mode .pch-hora-row .pch-live-pill { --pill-c: var(--hora-solid); }
+
+/* Geo card: location pin is now an outline SVG in the app indigo (replaces the 📍 emoji) */
+.pch-gt-sec--loc .pch-gt-ico { display: inline-flex; align-items: center; color: var(--indigo); }
+.pch-gt-sec--loc .pch-gt-ico svg { width: 18px; height: 18px; display: block; }
+@media (max-width: 480px) { .pch-gt-sec--loc .pch-gt-ico svg { width: 16px; height: 16px; } }
+@media (max-width: 340px) { .pch-gt-sec--loc .pch-gt-ico { display: none; } }
+
+/* GPS consent: plain inline checkbox row under the GPS / search row (no box, no card) */
+.lm-consent-box { gap: 9px; margin-top: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+.lm-consent-box input { width: 18px; height: 18px; left: 0; top: 1px; }
+.lm-consent-tick { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; border-radius: 5px; border-width: 1.8px; }
+.lm-consent-tick::after { width: 4px; height: 8px; margin-top: -2px; border-width: 0 2px 2px 0; }
+.lm-consent-text { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+
+/* Change modal: more air around "or" (8pt grid: 12px, 8px on narrow phones). Only the gaps change; the quick buttons keep their size and the manual boxes give up the width. */
+.lm-row, .lm-loc-row, .lm-quick { gap: 12px; }
+.lm-or { min-width: 14px; text-align: center; }
+@media (max-width: 360px) {
+  .lm-row, .lm-loc-row, .lm-quick { gap: 8px; }
+  .lm-or { min-width: 12px; }
+}
+
+
+/* Modal headings: font-size only */
+#pch-location-section #lm-title,
+#profile-modal .profile-modal-title { font-size: 20px; }
+#pch-location-section .lm-label { font-size: 12.5px; }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   Hora page — explainer sections (होरा क्या है? · गणना · कार्य तालिका · होरा बनाम मुहूर्त)
+   Same cards, borders and Hora-indigo tokens as the lists above; light + dark via tokens.
+   ══════════════════════════════════════════════════════════════════ */
+#page-hora .hora-info .about-card p { font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+#page-hora .hora-info strong { font-weight: 700; color: var(--ink); }
+
+/* bullet lists: Hora-indigo dot, same marker as the task lists */
+#page-hora .hora-info-list { list-style: none; margin: 0; padding: 0; }
+#page-hora .hora-info .about-card p + .hora-info-list { margin-top: 12px; }
+#page-hora .hora-info-list li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+#page-hora .hora-info-list li + li { margin-top: 12px; }
+#page-hora .hora-info-list li::before { content: ''; position: absolute; left: 3px; top: 0.78em; width: 6px; height: 6px; border-radius: 50%; background: var(--hora-solid); }
+
+/* work table: stacked rows on narrow cards, a real table once the card is wide enough */
+#page-hora .hora-table-card { padding: 6px 12px; }
+#page-hora .hora-table-wrap { container-type: inline-size; }
+#page-hora .hora-table { width: 100%; border-collapse: collapse; border-spacing: 0; }
+#page-hora .hora-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* column headers stay for screen readers */
+#page-hora .hora-table, #page-hora .hora-table tbody, #page-hora .hora-table tr, #page-hora .hora-table th, #page-hora .hora-table td { display: block; }
+#page-hora .hora-table tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
+#page-hora .hora-table tr:last-child { border-bottom: none; }
+#page-hora .hora-table tbody th { text-align: left; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); margin-bottom: 6px; }
+#page-hora .hora-table td { font-size: 13.5px; line-height: 1.7; color: var(--ink); }
+#page-hora .hora-table td + td { margin-top: 6px; }
+#page-hora .hora-table td::before { content: attr(data-label); display: block; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--ink-soft); margin-bottom: 1px; }
+
+@container (min-width: 0px) {
+  #page-hora .hora-table { display: table; }
+  #page-hora .hora-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }
+  #page-hora .hora-table tbody { display: table-row-group; }
+  #page-hora .hora-table tr { display: table-row; padding: 0; border-bottom: none; }
+  #page-hora .hora-table th, #page-hora .hora-table td { display: table-cell; vertical-align: top; }
+  #page-hora .hora-table thead th { text-align: left; font-size: 11.5px; font-weight: 700; line-height: 1.4; color: var(--ink); padding: 8px 10px; border-bottom: 1px solid var(--border); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  #page-hora .hora-table tbody th { margin: 0; padding: 12px 10px 12px 10px; white-space: nowrap; font-size: 13.5px; border-bottom: 1px solid var(--border); }
+  #page-hora .hora-table td { padding: 12px 10px; font-size: 13px; line-height: 1.6; border-bottom: 1px solid var(--border); }
+  #page-hora .hora-table td + td { margin-top: 0; }
+  #page-hora .hora-table td::before { content: none; }
+  #page-hora .hora-table tbody tr:last-child th, #page-hora .hora-table tbody tr:last-child td { border-bottom: none; }
+}
+@container (max-width: 380px) {
+  #page-hora .hora-table thead th { font-size: 11px; padding: 7px 5px; }
+  #page-hora .hora-table tbody th { font-size: 12.5px; padding: 10px 5px; white-space: normal; }
+  #page-hora .hora-table td { font-size: 12px; line-height: 1.55; padding: 10px 5px; }
+}
+
+/* Hora page: the running hora's time matches its planet name size and colour */
+#page-hora .pch-hora-row--full.is-live .pch-hora-time { font-size: 15.5px; color: var(--hora); }
+
+/* Hora page: only the running hora shows its status pill and task list.
+   Upcoming (आगामी) / past (समाप्त) rows hide them with CSS only — the markup and JS still render them. */
+#page-hora .pch-hora-row--full:not(.is-live) .pch-hora-st,
+#page-hora .pch-hora-row--full:not(.is-live) .pch-hora-tasks { display: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Choghadiya page — explainer sections (चौघड़िया क्या होता है? · प्रकार · महत्व · महत्वपूर्ण जानकारी)
+   Mirrors the Hora page explainer; light + dark via tokens.
+   ══════════════════════════════════════════════════════════════════ */
+#page-choghadiya .chogh-info .about-card p { font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+#page-choghadiya .chogh-info .about-card p + p { margin-top: 10px; }
+#page-choghadiya .chogh-info strong { font-weight: 700; color: var(--ink); }
+#page-choghadiya .chogh-info .about-card p.chogh-info-sub { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+#page-choghadiya .chogh-info-list { list-style: none; margin: 0; padding: 0; }
+#page-choghadiya .chogh-info .about-card p + .chogh-info-list { margin-top: 12px; }
+#page-choghadiya .chogh-info .about-card p.chogh-info-sub + .chogh-info-list { margin-top: 0; }
+#page-choghadiya .chogh-info .about-card .chogh-info-list + p { margin-top: 12px; }
+#page-choghadiya .chogh-info-list li { position: relative; padding-left: 18px; font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+#page-choghadiya .chogh-info-list li + li { margin-top: 10px; }
+#page-choghadiya .chogh-info-list li::before { content: ''; position: absolute; left: 3px; top: 0.78em; width: 6px; height: 6px; border-radius: 50%; background: var(--indigo); }
+
+/* Element timeline pages — explainer under the note (same look as the Hora / Choghadiya explainers) */
+#page-element-detail .eld-info[hidden] { display: none; }
+#page-element-detail .eld-info .about-card p { font-size: 14px; line-height: 1.75; color: var(--ink-soft); }
+
+/* Choghadiya page: single date switcher centred above the day Choghadiya (drives day + night together).
+   Font, colour and pill shape follow the home-card "संपूर्ण चौघड़िया देखें" button (.sec-more-btn--indigo). */
+.chogh-date-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 26px 0 22px; }
+.chogh-date-nav .pch-mdate-navbtn { width: 36px; height: 36px; background: var(--indigo-pale); color: var(--indigo); border: 1px solid rgba(0,0,0,0.04); font-family: 'Figtree','Hind', sans-serif; font-weight: 700; }
+.chogh-date-nav .pch-mdate-navbtn:disabled { opacity: .35; }
+.chogh-date-nav .chogh-date-label, body.dark-mode .chogh-date-nav .chogh-date-label {
+  width: auto; min-width: 190px; padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.04); box-shadow: none;
+  background: var(--indigo); color: #fff;
+  font-family: 'Figtree','Hind', sans-serif; font-size: 12px; font-weight: 700; line-height: 1.2; }
+body.dark-mode .chogh-date-nav .pch-mdate-navbtn { color: #B9B6F5; }
+.chogh-card-date { flex-shrink: 0; margin-left: auto; font-size: 13px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+
+/* Hora page: same switcher, coloured with the Hora section tokens (--hora-*) */
+.hora-date-nav .pch-mdate-navbtn { background: var(--hora-pale); color: var(--hora); }
+.hora-date-nav .chogh-date-label, body.dark-mode .hora-date-nav .chogh-date-label { background: var(--hora-solid); color: #fff; }
+
+/* Muhurt card: ‹ › buttons follow the card's green (same #1E7A4A as the month pill) */
+.pch-mdate-nav .pch-mdate-navbtn { background: rgba(30,122,74,0.10); color: #1E7A4A; border-color: rgba(30,122,74,0.22); }
+body.dark-mode .pch-mdate-nav .pch-mdate-navbtn { background: rgba(111,208,154,0.13); color: #6FD09A; border-color: rgba(111,208,154,0.28); }
+
+/* Vrat-Tyohar and Public Holiday pages: same switcher as Hora / Choghadiya, but it jumps a whole month. Section colours:
+   Vrat-Tyohar = saffron tokens, Public Holidays = green (#2E7D6B, dark #7FD6BE). */
+.vrat-month-nav .pch-mdate-navbtn, #page-vrattyohar .vrat-month-nav .pch-cal-nav { background: var(--saffron-pale); color: var(--saffron); border: 1px solid var(--saffron-line); }
+.vrat-month-nav .chogh-date-label, body.dark-mode .vrat-month-nav .chogh-date-label { background: var(--saffron-solid); color: #fff; }
+.hol-month-nav .pch-mdate-navbtn, #page-holidays .hol-month-nav .pch-cal-nav { background: rgba(46,125,107,0.10); color: #2E7D6B; border: 1px solid rgba(46,125,107,0.25); }
+.hol-month-nav .chogh-date-label, body.dark-mode .hol-month-nav .chogh-date-label { background: #2E7D6B; color: #fff; }
+body.dark-mode .hol-month-nav .pch-mdate-navbtn, body.dark-mode #page-holidays .hol-month-nav .pch-cal-nav { color: #7FD6BE; border-color: rgba(127,214,190,0.30); }
+.vrat-month-nav .pch-mdate-navbtn:disabled, .hol-month-nav .pch-mdate-navbtn:disabled { opacity: .35; }
+
+/* Public Holidays: month/year label as plain text (no pill), larger. Width and overall height unchanged, so the ‹ › buttons stay where they are. */
+.hol-month-nav .chogh-date-label, body.dark-mode .hol-month-nav .chogh-date-label {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: 7px 22px; color: #2E7D6B; font-size: 19.5px; font-weight: 700;
+}
+body.dark-mode .hol-month-nav .chogh-date-label { color: #7FD6BE; }
+
+/* Vrat-Tyohar, Choghadiya and Hora: same plain-text month/date label as Public Holidays (no pill, larger). Width and height unchanged, so ‹ › stay put. Each keeps its own section colour. */
+#page-vrattyohar .chogh-date-label, #page-choghadiya .chogh-date-label, #page-hora .chogh-date-label {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  padding: 7px 22px; font-size: 19.5px; font-weight: 700;
+}
+#page-vrattyohar .chogh-date-label { color: var(--saffron); }   /* saffron (lighter in dark mode via token) */
+#page-choghadiya .chogh-date-label { color: var(--indigo); }  /* app indigo */
+body.dark-mode #page-choghadiya .chogh-date-label { color: #B9B6F5; }
+#page-hora .chogh-date-label { color: var(--hora); }           /* Hora indigo (light lavender in dark mode via token) */
+
+/* Date / month switch ‹ › buttons: chevron is an SVG, so it sits exactly on the button's centre (the text glyph sat off-centre) */
+.pch-mdate-navbtn .pch-nav-chev { display: block; width: 18px; height: 18px; flex-shrink: 0; pointer-events: none; }
+.pch-mdate-navbtn { line-height: 0; font-size: 0; }
+
+/* Kaal card: the live "अभी" pill sits right after the item name (राहु काल …), not after the time */
+#pch-muhurt-grid .pch-label .pch-live-pill { margin: 0 0 0 8px; vertical-align: 1px; }
+
+/* Kaal / panchang items: the dot inside a live pill must stay white (and keep blinking visibly).
+   `.pch-item.pch-good/.pch-bad .pch-live-dot` and the dark-mode variants set --dot to the pill's own colour,
+   which made the dot invisible on its own pill, so the blink could not be seen. */
+.pch-item .pch-live-pill > .pch-live-dot,
+.pch-item.pch-good .pch-live-pill > .pch-live-dot,
+.pch-item.pch-bad .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item.pch-good .pch-live-pill > .pch-live-dot,
+body.dark-mode .pch-item.pch-bad .pch-live-pill > .pch-live-dot { --dot: #fff; }
+
+/* Muhurt card: ‹ › buttons were 32px, taller than the 26px month pill between them — match the pill's height.
+   A transparent ::before keeps the tap area comfortable. */
+.pch-mdate-nav .pch-mdate-navbtn { position: relative; width: 26px; height: 26px; }
+.pch-mdate-nav .pch-mdate-navbtn::before { content: ''; position: absolute; inset: -9px; }
+.pch-mdate-nav .pch-mdate-navbtn .pch-nav-chev { width: 14px; height: 14px; }
+
+/* Choghadiya + Hora: the running (live) item's time matches its name — 15.5px, home cards and full pages */
+.pch-chogh-row.is-live .pch-chogh-time,
+.pch-hora-row.is-live .pch-hora-time { font-size: 15.5px; }
+
+/* Choghadiya + Hora: the running item's time takes the same colour as its name
+   (Choghadiya: shubh green / ashubh maroon / neutral brass; Hora: Hora indigo) */
+.pch-chogh-row.is-live.is-good .pch-chogh-time { color: #1E7A4A; }
+.pch-chogh-row.is-live.is-bad .pch-chogh-time { color: var(--maroon); }
+.pch-chogh-row.is-live.is-neutral .pch-chogh-time { color: var(--brass); }
+body.dark-mode .pch-chogh-row.is-live.is-good .pch-chogh-time { color: #6FD09A; }
+.pch-hora-row.is-live .pch-hora-time { color: var(--hora); }
+
+/* ═══ Vrat-Tyohar (व्रत-त्योहार): saffron tokens ═══
+   Used only by the Vrat-Tyohar section (home button, home + full-page items, full page): badge, live pill, details
+   panel, banner, month nav, highlighted row. (Kaal / Choghadiya "bad" items keep the real maroon tokens above.) */
+:root { --saffron: #B85A0A; --saffron-solid: #D2700F; --saffron-deep: #B85A0A; --saffron-pale: #FDF1E3; --saffron-line: rgba(210,112,15,0.30); }
+body.dark-mode { --saffron: #F5B26B; --saffron-solid: #C9680F; --saffron-deep: #7A3A06; --saffron-pale: rgba(245,178,107,0.14); --saffron-line: rgba(245,178,107,0.34); }
+.vrat-date-badge { box-shadow: 0 8px 16px -8px rgba(184,90,10,0.6); }
+#page-vrattyohar .about-banner { background: linear-gradient(170deg, var(--saffron-deep) 0%, #E08A2A 100%); }
+body.dark-mode .vrat-date-badge { box-shadow: 0 8px 16px -8px rgba(0,0,0,0.6); }
+body.dark-mode #page-vrattyohar .about-banner { background: linear-gradient(170deg, #3D1D03 0%, var(--saffron-deep) 100%); }
+
+/* Vrat-Tyohar banner artwork: it used the brass colour (#C79A45), which is nearly the same hue as the new saffron banner, so it
+   almost vanished. A light cream strokes colour stands out against saffron; the banner colour itself is unchanged. */
+#page-vrattyohar .ab-art { color: #FFF1D6; opacity: .5; }
+body.dark-mode #page-vrattyohar .ab-art { color: #F5D9A8; opacity: .42; }
+
+/* ═══ Uniform card shadow ═══
+   Sun-Moon tiles, Data & Privacy cards and the Full-Panchang timeline item cards now use the same shared --shadow as every other card. */
+.pch-sunmoon-tile, .download-data-card, .eld-seg-card, .eld-seg--current .eld-seg-card { box-shadow: var(--shadow); }
+
+/* ═══ Uniform date-box (badge) shadow: Vrat-Tyohar + Public Holidays ═══
+   One neutral shadow for both (tight contact edge + soft drop), so the badges sit on the card the same way whatever their colour. */
+:root { --badge-shadow: 0 1px 2px rgba(21,22,43,0.14), 0 8px 14px -8px rgba(21,22,43,0.50); }
+body.dark-mode { --badge-shadow: 0 1px 2px rgba(0,0,0,0.5), 0 8px 14px -8px rgba(0,0,0,0.8); }
+.vrat-date-badge, .hol-date-badge,
+body.dark-mode .vrat-date-badge, body.dark-mode .hol-date-badge { box-shadow: var(--badge-shadow); }
+
+/* Date / month switch on the Choghadiya, Hora, Vrat-Tyohar and Public Holidays pages: smaller ‹ › buttons (36px → 30px, chevron 18px → 15px).
+   A transparent ::before keeps the tap area comfortable. */
+.chogh-date-nav .pch-mdate-navbtn { position: relative; width: 30px; height: 30px; }
+.chogh-date-nav .pch-mdate-navbtn::before { content: ''; position: absolute; inset: -7px; }
+.chogh-date-nav .pch-mdate-navbtn .pch-nav-chev { width: 15px; height: 15px; }
+
+
+/* Data & Privacy: GPS consent toggle card */
+.download-data-card .settings-toggle-row { padding: 0; border-bottom: 0; }
+#gps-consent-note:empty { display: none; }
+#gps-consent-note { text-align: left; }
+
+/* GPS consent toggle: consent box slides down under the toggle row; error shake on the switch; soft pulse on the box */
+.gps-consent .lm-consent-box { margin-top: 14px; }
+.gps-consent .lm-consent-text { color: var(--ink); }
+.switch.is-shake { animation: gpsShake .45s cubic-bezier(.36,.07,.19,.97); }
+.switch.is-shake .switch-track { border-color: #C62828; box-shadow: 0 0 0 3px rgba(198,40,40,.18); }
+@keyframes gpsShake {
+  10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); }
+}
+.lm-consent-tick.is-pulse { animation: gpsPulse .9s ease-out; }
+@keyframes gpsPulse {
+  0% { box-shadow: 0 0 0 0 rgba(108,103,220,.55); transform: scale(1); }
+  35% { transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 12px rgba(108,103,220,0); transform: scale(1); }
+}
+#gps-consent-note.is-error { color: #C62828; font-weight: 600; }
+body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
+@media (prefers-reduced-motion: reduce) { .switch.is-shake, .lm-consent-tick.is-pulse { animation: none; } }
+
+/* GPS consent card: title line, then [checkbox + text | switch] (or [withdraw text | switch] once consent is on) */
+.gps-consent-line { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.gps-consent-line > .switch { flex-shrink: 0; }
+.download-data-card .gps-consent-box { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.gps-consent-box[hidden], .gps-consent-withdraw[hidden] { display: none; }
+.gps-consent-box .lm-consent-text { color: var(--ink); }
+.gps-consent-withdraw { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+
+/* GPS consent line: the switch sat on the geometric middle of the two text lines, which read as low next to the
+   checkbox and the first line. Align it to the top of the line instead, so it sits level with the checkbox row. */
+.gps-consent-line { align-items: flex-start; }
+.gps-consent-line > .switch { margin-top: -1px; }
+
+/* Vrat-Tyohar details panel: several blocks in one item (e.g. Kartik Purnima's fairs) */
+.vrat-meta + .vrat-meta { margin-top: 6px; }
+.vrat-meta-title { font-weight: 700; margin-bottom: 2px; }
+.vrat-more { margin-top: 4px; font-size: 11.5px; font-weight: 700; color: var(--saffron); }
+.vrat-more .vm-hide, .vrat-has-meta.open .vrat-more .vm-show { display: none; }
+.vrat-has-meta.open .vrat-more .vm-hide { display: inline; }
+
+/* Sun-Moon card: three tiles (चंद्रास्त removed); the चंद्रोदय tile shows the real moon image */
+.pch-sunmoon-tiles { grid-template-columns: repeat(3, 1fr); }
+.pch-sunmoon-icon--moonimg { width: 28px; height: 26px; vertical-align: top; }   /* same line height as the sun emoji tiles */
+.pch-moon { display: block; width: 28px; height: 28px; margin-top: -1px; overflow: visible; }
+/* Unlit part of the moon: one fixed near-black for every theme (Amavasya = dark disc in light and dark mode alike).
+   60 %: the surface stays visible under the shadow, like earthshine. A thin neutral rim keeps the disc readable on the
+   dark tile when the moon is fully dark. */
+.pch-moon-shadow { fill: #0B0C16; fill-opacity: .6; stroke: #0B0C16; stroke-opacity: .6; stroke-width: .02; }
+.pch-moon-rim { fill: none; stroke: rgba(140,140,160,.35); stroke-width: .04; }
+
+/* About Us: credits card */
+.credits-card p { font-size: 12.5px; line-height: 1.65; }
+.credits-card a { color: var(--indigo); font-weight: 600; text-decoration: none; }
+.credits-card a:hover { text-decoration: underline; }
+body.dark-mode .credits-card a { color: #B9B6F5; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Offline screen (#pch-offline): shown in place of the Panchang until the first sync succeeds.
+   body.pch-offline (set by panchang.js) hides the Panchang + busy overlay and disables Settings / Profile.
+   Reuses the page's section / card, the OK button (.lm-ok) and the busy overlay's sun, orbit and bar.
+   ══════════════════════════════════════════════════════════════════ */
+body.pch-offline #pch-content, body.pch-offline #pch-busy, body.pch-offline #pch-gps-loading { display: none !important; }
+body.pch-offline .header-settings-btn, body.pch-offline .header-avatar, body.pch-offline .header-voice-btn { opacity: .45; pointer-events: none; cursor: not-allowed; }
+.pch-off[hidden] { display: none; }
+#page-panchang .pch-off { margin-top: 20px; }
+.pch-off-card { text-align: center; padding: 26px 20px 20px; }
+.pch-off-visual {
+  width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: var(--indigo-pale);
+}
+.pch-off-idle { width: 40px; height: 40px; color: var(--indigo); }
+.pch-off-anim { width: 80px; height: 80px; overflow: visible; }
+.pch-off-card:not(.is-busy) .pch-off-anim, .pch-off-card.is-busy .pch-off-idle { display: none; }
+.pch-off-card.is-busy .pch-off-visual { background: transparent; }
+.pch-off-title { font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.35; color: var(--ink); margin-bottom: 8px; }
+.about-card p.pch-off-text { font-size: 14px; line-height: 1.7; color: var(--ink-soft); }
+.about-card p.pch-off-text + p.pch-off-text { margin-top: 6px; }
+.pch-off-text strong { font-weight: 700; color: var(--ink); }
+
+/* step list: 1 internet · 2 server · 3 sync · 4 validate */
+.pch-off-steps { list-style: none; margin: 16px auto 0; padding: 0; max-width: 240px; text-align: left; }
+.pch-off-steps[hidden] { display: none; }
+.pch-off-steps li { position: relative; padding: 5px 0 5px 28px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--ink-soft); }
+.pch-off-steps li::before {
+  content: ''; position: absolute; left: 2px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--border);
+  font-size: 10px; font-weight: 800; line-height: 13px; text-align: center; color: #fff;
+}
+.pch-off-steps li.is-active, .pch-off-steps li.is-done { color: var(--ink); }
+.pch-off-steps li.is-active::before { border: 2px solid var(--indigo); border-top-color: transparent; animation: pchbSpin .8s linear infinite; }
+.pch-off-steps li.is-done::before { content: '✓'; background: #1E7A4A; border-color: #1E7A4A; }
+.pch-off-steps li.is-fail { color: #B23A2E; }
+.pch-off-steps li.is-fail::before { content: '✕'; background: #B23A2E; border-color: #B23A2E; }
+
+.pch-off-status { margin-top: 14px; font-size: 13px; font-weight: 600; line-height: 1.55; color: var(--indigo); }
+.pch-off-status:empty { display: none; }
+.pch-off-status.is-error { color: #B23A2E; }
+.pch-off-bar { max-width: 220px; margin: 12px auto 0; visibility: hidden; }
+.pch-off-card.is-busy .pch-off-bar { visibility: visible; }
+.pch-off-btn { display: block; width: 100%; max-width: 320px; margin: 18px auto 0; padding: 0 18px; }
+.pch-off-auto { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+
+/* celestial animation: pulsing sun with turning rays, a crescent moon on the dotted orbit, twinkling stars */
+.pch-off-rays { stroke: #F2A93B; stroke-width: 2.4; stroke-linecap: round; fill: none; transform-origin: 32px 32px; animation: pchbSpin 6s linear infinite; }
+.pch-off-orbit { transform-origin: 32px 32px; animation: pchbSpin 4s linear infinite; }
+.pch-off-moon { fill: #3F3C9A; }
+.pch-off-moon-cut { fill: var(--surface); }
+.pch-off-star { fill: #F2A93B; transform-box: fill-box; transform-origin: center; animation: pchOffTwinkle 1.8s ease-in-out infinite; }
+.pch-off-star.s2 { animation-delay: .6s; }
+.pch-off-star.s3 { animation-delay: 1.2s; }
+@keyframes pchOffTwinkle { 0%, 100% { opacity: .25; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+
+body.dark-mode .pch-off-moon { fill: #C9C7FF; }
+body.dark-mode .pch-off-status { color: #B9B6F5; }
+body.dark-mode .pch-off-status.is-error, body.dark-mode .pch-off-steps li.is-fail { color: #F2928F; }
+body.dark-mode .pch-off-steps li.is-done::before { background: #2A8F5A; border-color: #2A8F5A; }
+
+/* Public Holidays page: note shown when the selected location's state has no verified state-level list yet */
+.hol-scope-note { margin: -4px 2px 14px; padding: 10px 12px; border-radius: 12px; background: rgba(46,125,107,0.08); border: 1px solid rgba(46,125,107,0.22); font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+.hol-scope-note[hidden] { display: none; }
+body.dark-mode .hol-scope-note { background: rgba(127,214,190,0.08); border-color: rgba(127,214,190,0.24); }
+
+/* Holiday chips: restricted/optional lists (office open) and estimated lists */
+.hol-chip.hol-chip--rh { background: transparent; border: 1px dashed currentColor; }
+.hol-chip.hol-chip--est { opacity: 0.8; font-style: italic; }
+
+/* ── Voice search · "पंचांग से पूछें" ── */
+.header-voice-btn {
+  width: 36px; height: 36px; border-radius: 50%; position: relative; padding: 0; cursor: pointer;
+  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
+  display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+}
+.header-voice-btn::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; }
+.header-voice-btn:hover { background: rgba(255,255,255,0.2); }
+.header-voice-btn svg { width: 19px; height: 19px; stroke: #fff; }
+.vs { position: fixed; inset: 0; z-index: 1200; background: rgba(10,10,25,0.45); display: flex; align-items: flex-end; justify-content: center; }
+.vs[hidden] { display: none; }
+.vs-panel {
+  width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--surface); color: var(--ink); border-radius: 20px 20px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px rgba(0,0,0,0.25); transform: translateY(24px); opacity: 0; transition: transform .22s ease, opacity .22s ease;
+}
+.vs.is-in .vs-panel { transform: none; opacity: 1; }
+body.vs-lock { overflow: hidden; }
+.vs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.vs-head-title { font-size: 17px; font-weight: 700; color: var(--indigo); }
+.vs-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg, rgba(0,0,0,0.05)); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.vs-mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 10px; }
+.vs-mic-wrap[hidden] { display: none; }
+.vs-mic {
+  width: 76px; height: 76px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
+  background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 18px rgba(63,60,154,0.35); transition: transform .15s;
+}
+.vs-mic svg { width: 34px; height: 34px; stroke: #fff; }
+.vs-mic:active { transform: scale(0.96); }
+.vs-mic.is-listening { background: #C0392B; box-shadow: 0 0 0 0 rgba(192,57,43,0.5); animation: vsPulse 1.2s infinite; }
+@keyframes vsPulse { 0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.45); } 70% { box-shadow: 0 0 0 18px rgba(192,57,43,0); } 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); } }
+@media (prefers-reduced-motion: reduce) { .vs-mic.is-listening { animation: none; } .vs-panel { transition: none; } }
+.vs-mic-label { font-size: 13px; color: var(--ink-soft); }
+.vs-form { display: flex; gap: 8px; }
+.vs-input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg, #fff); color: var(--ink); }
+.vs-input:focus { outline: 2px solid var(--indigo); outline-offset: 1px; }
+.vs-send { font: inherit; font-weight: 700; font-size: 14px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--indigo); color: #fff; cursor: pointer; }
+.vs-status { min-height: 18px; font-size: 12.5px; color: var(--ink-soft); margin: 6px 2px 2px; }
+.vs-status.is-err { color: #B03A2E; }
+body.dark-mode .vs-status.is-err { color: #F1948A; }
+.vs-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px 13px; margin: 4px 0 12px; background: var(--bg, transparent); }
+.vs-card--miss { border-style: dashed; }
+.vs-q { font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+.vs-title { font-size: 15px; font-weight: 700; color: var(--indigo); margin-bottom: 6px; }
+.vs-line { font-size: 14px; line-height: 1.55; margin: 3px 0; }
+.vs-open { margin-top: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--indigo); background: none; border: 1px solid var(--indigo); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.vs-examples-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 4px 2px 6px; }
+.vs-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.vs-examples button { font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+.vs-speak { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13.5px; margin: 12px 2px 2px; }
+.vs-speak-text { cursor: pointer; color: var(--ink); font-weight: 600; }
+.vs-speak-switch { transform: scale(.85); transform-origin: center; }   /* a little smaller than the Settings switch */
+.vs-privacy { font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); margin: 2px 2px 0; }
+
+/* Calendar card month switch: same as the Public Holidays switch — 30px buttons with the 15px chevron icon centred,
+   24px from a fixed 190px title box (the widest month / masa line is ~113px), so the buttons never move between months. */
+.pch-cal-card .pch-cal-head { justify-content: center; gap: 24px; }
+.pch-cal-card .pch-cal-nav { position: relative; width: 30px; height: 30px; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; line-height: 0; font-size: 0; }
+.pch-cal-card .pch-cal-nav::before { content: ''; position: absolute; inset: -7px; }   /* 44px touch target */
+.pch-cal-card .pch-cal-nav .pch-nav-chev { display: block; width: 15px; height: 15px; flex-shrink: 0; pointer-events: none; }
+.pch-cal-card .pch-cal-title { box-sizing: border-box; width: 190px; padding: 0 22px; flex-shrink: 0; }
+
+/* Hora page: picture of the running hora's planet, right of its task list, under the time (80px).
+   No frame — the planets are cut out; a soft shadow (glow in dark mode) follows their shape. */
+.pch-hora-body { display: flex; align-items: center; gap: 14px; }
+.pch-hora-body .pch-hora-tasks { flex: 1 1 auto; min-width: 0; }
+.pch-hora-planet { flex: 0 0 auto; width: 80px; height: 80px; margin-top: 2px; }
+.pch-hora-planet.is-new { animation: pchPlanetIn .35s ease-out both; }
+.pch-hora-planet img, .pch-hora-planet svg { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(40,30,120,.28)); }
+body.dark-mode .pch-hora-planet img, body.dark-mode .pch-hora-planet svg { filter: drop-shadow(0 0 12px rgba(185,182,245,.28)); }
+.pch-hora-planet svg { overflow: visible; }
+@keyframes pchPlanetIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pch-hora-planet.is-new { animation: none; } }
+
+/* Voice search: mic consent inside the sheet (opens under the mic when it is tapped without saved consent) */
+.vs-consent-card { margin: 0 0 12px; padding: 12px 13px; border-radius: 14px; background: var(--indigo-pale); border: 1px solid var(--border); }
+.vs-consent .lm-consent-box { margin-top: 0; }
+.vs-consent .lm-consent-text { color: var(--ink); }
+.vs-consent-grant[hidden], #vs-consent-grant[hidden], .vs-consent-ok[hidden] { display: none; }
+.vs-consent-ok { font-size: 13px; font-weight: 600; line-height: 1.55; color: #1E7A4A; }
+body.dark-mode .vs-consent-ok { color: #6FD09A; }
+
+/* Data & Privacy: mic consent card (same rules as the GPS card's note) */
+#mic-consent-note:empty { display: none; }
+#mic-consent-note { text-align: left; }
+#mic-consent-note.is-error { color: #C62828; font-weight: 600; }
+body.dark-mode #mic-consent-note.is-error { color: #F2928F; }
