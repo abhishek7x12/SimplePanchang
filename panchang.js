@@ -797,10 +797,17 @@
     return buildChoghadiya(day.sunrise, day.sunset, (next && next.sunrise) || addMinutes(day.sunrise, 1440), wd,
       (prev && prev.sunset) || addMinutes(day.sunset, -1440));
   }
+  // Swipe carousel: the days on both sides are fetched in advance (sun times are cached), so the next day is ready under the finger.
+  function pchDayPrefetch(ymd, pageId) {
+    const pg = document.getElementById(pageId);
+    if (!ymd || !pg || pg.style.display === 'none') return;
+    [-1, 1].forEach(function (d) { pchChoghComputeFor(pchChoghShiftYmd(ymd, d)).catch(function () {}); });
+  }
   function pchChoghUpdateDateNav() {
     const ymd = pchChoghView.ymd || pchChoghBaseYmd;
     const lab = document.getElementById('chogh-date-label');
     if (!lab || !ymd) return;
+    pchDayPrefetch(ymd, 'page-choghadiya');
     const p = ymd.split('-').map(Number);
     lab.textContent = p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1] + ' ' + p[0] + ', ' + WEEKDAY_NAMES[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
     // short Hindi date on every card title (e.g. "02 दिस"); the previous-night card belongs to the day before
@@ -967,6 +974,7 @@
     const ymd = pchHoraView.ymd || pchHoraBaseYmd;
     const lab = document.getElementById('hora-date-label');
     if (!lab || !ymd) return;
+    pchDayPrefetch(ymd, 'page-hora');
     const p = ymd.split('-').map(Number);
     lab.textContent = p[2] + ' ' + MONTH_NAMES_HI[p[1] - 1] + ' ' + p[0] + ', ' + WEEKDAY_NAMES[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
     const SHORT = ['जन','फ़र','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
@@ -1259,6 +1267,7 @@
     pchRenderHoraFull();
     showSecondaryPage('page-hora');
     spDetailOpened();
+    pchDayPrefetch(pchHoraView.ymd || pchHoraBaseYmd, 'page-hora');   // the page was drawn while hidden: get its neighbour days ready now
     pchHoraScrollToLive();
   };
   window.showChoghadiyaFull = function showChoghadiyaFull() {
@@ -1268,6 +1277,7 @@
     pchRenderChoghadiyaFull();
     showSecondaryPage('page-choghadiya');
     spDetailOpened();
+    pchDayPrefetch(pchChoghView.ymd || pchChoghBaseYmd, 'page-choghadiya');   // the page was drawn while hidden: get its neighbour days ready now
     pchScrollToLive('page-choghadiya', function (page) { return page.querySelector('.pch-chogh-row.is-live'); });
   };
 
@@ -1532,8 +1542,10 @@
   // Hides the location section and, if it was open as the popup, closes the popup and unlocks page scrolling.
   function pchHideLocationSection() {
     const sec = document.getElementById('pch-location-section');
-    if (sec && sec.classList.contains('is-popup')) spModalClosed('pch-location-section');   // its Back entry goes with it
+    const wasPopup = !!(sec && sec.classList.contains('is-popup'));
+    if (wasPopup) spModalClosed('pch-location-section');   // its Back entry goes with it
     if (sec) { sec.style.display = 'none'; sec.classList.remove('is-popup'); }
+    if (wasPopup) spAnimOut(sec, 'sp-pop-closing');       // closed at once; its picture fades out
     document.body.style.overflow = '';
     lmReset();
   }
@@ -1804,7 +1816,8 @@
     pchTourCancel();
     const el = document.getElementById('pch-info-popup');
     if (el && !el.hidden) {
-      el.hidden = true; el.classList.remove('is-tour', 'is-below'); document.body.style.overflow = '';
+      el.hidden = true; document.body.style.overflow = '';
+      spAnimOut(el, 'sp-out', function () { if (el.hidden) el.classList.remove('is-tour', 'is-below'); });   // keeps its place while it fades
       spModalClosed('pch-info-popup');
       pchInfoShown = false;                                 // the next cycle of 5 may show it again
       // glide back to where the user was before the tour moved the page (not when the location picker is opening)
@@ -3762,7 +3775,7 @@
     return '<div class="vrat-item' + (meta ? ' vrat-has-meta' : '') + '" data-day="' + dayNum + '"' + (meta ? ' tabindex="0" role="button" aria-expanded="false"' : '') + '>'
       + '<div class="vrat-date-badge"><span class="vrat-date-num">' + dayNum + '</span><span class="vrat-date-mon">' + monthShort + '</span></div>'
       + '<div class="vrat-info"><div class="vrat-head"><div class="vrat-name">' + ev.label + pchEvTag(ev) + '</div>'
-      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta ? '<div class="vrat-more" aria-hidden="true"><span class="vm-show">विवरण देखें ▾</span><span class="vm-hide">विवरण छिपाएँ ▴</span></div>' + meta : '') + '</div>'
+      + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta ? '<div class="vrat-more" aria-hidden="true"><span class="vm-show">विवरण देखें ▾</span><span class="vm-hide">विवरण छिपाएँ ▴</span></div><div class="vrat-meta-wrap"><div class="vrat-meta-inner">' + meta + '</div></div>' : '') + '</div>'
       + '</div>';
   }
 
@@ -3812,6 +3825,13 @@
   // current month. Navigation bounds are the same as the calendar's.
   const pchVratMon = { y: 0, m: 0, swipeBound: false };
 
+  const pchVratMonthMemo = {};
+  function pchVratMonthEventsCached(y, m) {
+    const now = (PCH && PCH.customDateTime) || new Date(), tz = (PCH && PCH.tzOffsetMin) || 330;
+    const key = y + '-' + m + '|' + PCH.lat + ',' + PCH.lon + '|' + (PCH.state || '') + '|' + tz + '|' + new Date(now.getTime() + tz * 60000).toISOString().slice(0, 10);
+    if (!pchVratMonthMemo[key]) pchVratMonthMemo[key] = pchVratMonthEvents(y, m);
+    return pchVratMonthMemo[key].map(function (ev) { return Object.assign({}, ev); });   // fresh copies: callers may add fields
+  }
   function pchVratMonthEvents(y, m) {
     const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     const prev = new Date(Date.UTC(y, m, 0));   // start one day early, same as the calendar's builder
@@ -3823,7 +3843,7 @@
     const listEl = document.getElementById('vrat-full-list');
     if (!listEl) return;
     const y = pchVratMon.y, m = pchVratMon.m;
-    const events = pchVratMonthEvents(y, m);
+    const events = pchVratMonthEventsCached(y, m);
     const titleEl = document.getElementById('vrat-month-title');
     if (titleEl) titleEl.textContent = MONTH_NAMES_HI[m] + ' ' + y;
     const prevB = document.getElementById('vrat-month-prev'), nextB = document.getElementById('vrat-month-next');
@@ -3849,6 +3869,7 @@
 
   // Swipe left → next month, right → previous (same gesture rules as the calendar).
   function pchVratBindSwipe() {
+    return;   // replaced by the finger-following carousel (spSwipeSetup 'vrat', end of file)
     if (pchVratMon.swipeBound) return;
     const el = document.getElementById('page-vrattyohar');
     if (!el) return;
@@ -4544,7 +4565,7 @@
   function pchRenderHolidaysFull(dir) {
     const y = pchHolMon.y, m = pchHolMon.m;
     const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    const events = pchBuildPublicHolidays(dim - 1, { y: y, m: m, d: 1 }, pchVratMonthEvents(y, m));
+    const events = pchBuildPublicHolidays(dim - 1, { y: y, m: m, d: 1 }, pchVratMonthEventsCached(y, m));
 
     const titleEl = document.getElementById('hol-month-title');
     if (titleEl) titleEl.textContent = MONTH_NAMES_HI[m] + ' ' + y;
@@ -4596,6 +4617,7 @@
   };
 
   function pchHolBindSwipe() {
+    return;   // replaced by the finger-following carousel (spSwipeSetup 'hol', end of file)
     if (pchHolMon.swipeBound) return;
     const el = document.getElementById('page-holidays');
     if (!el) return;
@@ -4611,6 +4633,7 @@
   window.pchSetHolFilter = function pchSetHolFilter(id) {
     pchHolFilter = id;
     pchRenderHolidaysFull();
+    spAnimIn(document.getElementById('hol-full-list'), 'sp-list-in');
   };
 
   window.showHolidaysFull = function showHolidaysFull() {
@@ -4683,6 +4706,34 @@
   // ── Phase 3: vrat / tyohar / holiday data for the visible month ──
   // Uses the SAME builders as the home-page lists (so both always agree),
   // pointed at an explicit month via their optional start argument.
+  // Neighbour months are prepared in small pieces while the phone is idle — never during a swipe or a page slide —
+  // so a later swipe finds them ready and nothing steals a frame from an animation.
+  const pchIdleQ = []; let pchIdleOn = false;
+  function pchIdleBusy() { return !!(window.spSwipeBusy || (typeof spNavAnim !== 'undefined' && spNavAnim)); }
+  function pchIdleRun(dl) {
+    while (pchIdleQ.length && !pchIdleBusy() && dl.timeRemaining() > 4) { const f = pchIdleQ.shift(); try { f(); } catch (e) { /* ignore */ } }
+    pchIdleOn = false;
+    if (pchIdleQ.length) pchIdleKick(pchIdleBusy() ? 400 : 0);
+  }
+  function pchIdleKick(wait) {
+    if (pchIdleOn) return; pchIdleOn = true;
+    setTimeout(function () {
+      if (window.requestIdleCallback) window.requestIdleCallback(pchIdleRun);
+      else pchIdleRun({ timeRemaining: function () { return 8; } });
+    }, wait || 0);
+  }
+  function pchCalPrefetchAround(y, m) {
+    pchIdleQ.push(function () { pchVratMonthEventsCached(y, m); });   // this month's Vrat list too (the Vrat page opens on it)
+    [1, -1].forEach(function (d) {
+      const t = new Date(Date.UTC(y, m + d, 1)), yy = t.getUTCFullYear(), mm = t.getUTCMonth();
+      if (Date.UTC(yy, mm + 1, 0) < pchCalMinUTC() || Date.UTC(yy, mm, 1) > pchCalMaxUTC()) return;
+      const dim = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+      for (let day = 1; day <= dim; day++) pchIdleQ.push(function () { pchCalDayInfo(yy, mm, day); });   // one date at a time
+      pchIdleQ.push(function () { pchCalMonthData(yy, mm); });
+      pchIdleQ.push(function () { pchVratMonthEventsCached(yy, mm); });
+    });
+    pchIdleKick(300);
+  }
   function pchCalMonthData(y, m) {
     const key = y + '-' + m + '|' + PCH.lat + ',' + PCH.lon + '|' + (PCH.state || '') + '|' + pchCalTz();
     if (pchCal.monthCache[key]) return pchCal.monthCache[key];
@@ -4751,15 +4802,20 @@
   // instead of being cut off with "…". A hidden/not-yet-laid-out calendar
   // (width 0) keeps the full form and is re-fitted when it gets a size.
   function pchCalFitPaksha() {
-    document.querySelectorAll('#pch-cal-grid .pch-cal-paksha').forEach(function (el) {
-      const forms = el.getAttribute('data-p').split('|');
-      el.classList.remove('wrap');
-      el.textContent = forms[0];
-      if (!el.clientWidth) return;
-      let i = 0;
-      while (el.scrollWidth > el.clientWidth + 1 && i < forms.length - 1) el.textContent = forms[++i];
-      if (el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap');
-    });
+    // Same result as fitting cell by cell, but in rounds: write every cell, then read every cell (one layout per round,
+    // not one per cell). The swipe's moving picture (.sp-swipe-ghost) is left alone.
+    const els = Array.prototype.slice.call(document.querySelectorAll('#pch-cal-grid:not(.sp-swipe-ghost) .pch-cal-paksha'));
+    const forms = els.map(function (el) { return el.getAttribute('data-p').split('|'); });
+    const idx = els.map(function () { return 0; });
+    els.forEach(function (el, k) { el.classList.remove('wrap'); el.textContent = forms[k][0]; });
+    let todo = els.map(function (el, k) { return k; });
+    while (todo.length) {
+      const over = todo.filter(function (k) { const el = els[k]; return el.clientWidth && el.scrollWidth > el.clientWidth + 1; });   // reads
+      todo = [];
+      over.forEach(function (k) {                                                                                                 // writes
+        if (idx[k] < forms[k].length - 1) { els[k].textContent = forms[k][++idx[k]]; todo.push(k); } else els[k].classList.add('wrap');
+      });
+    }
   }
   function pchCalBindFit() {
     let t = 0;
@@ -4774,6 +4830,7 @@
   }
   // Swipe left → next month, right → previous (mostly-horizontal, quick gestures only).
   function pchCalBindSwipe() {
+    return;   // replaced by the finger-following carousel (spSwipeSetup 'cal', end of file)
     if (pchCal.swipeBound) return;
     const card = document.getElementById('pch-cal-grid').closest('.pch-cal-card');
     if (!card) return;
@@ -4830,6 +4887,7 @@
     }
     grid.innerHTML = html;
     pchCalFitPaksha();
+    pchCalPrefetchAround(y, m);
     document.getElementById('pch-cal-prev').disabled = Date.UTC(y, m, 1) <= minU;
     document.getElementById('pch-cal-next').disabled = Date.UTC(y, m + 1, 1) > maxU;
     pchCal.sig = y + '-' + m + '|' + PCH.lat + ',' + PCH.lon + '|' + pchCalTz() + '|' + today.d;
@@ -5093,16 +5151,71 @@
     }
   };
   // Press-and-hold state (a short tap must not pause, and must still dismiss as before)
-  const pchToastHold = { timer: null, pointerId: null, held: false };
+  const pchToastHold = { timer: null, pointerId: null, held: false, x0: 0, y0: 0, dx: 0, dragging: false, samples: [] };
   function pchToastHoldReset() {
     clearTimeout(pchToastHold.timer);
     pchToastHold.timer = null; pchToastHold.pointerId = null; pchToastHold.held = false;
+    pchToastHold.dragging = false; pchToastHold.dx = 0; pchToastHold.samples = [];
+    const el = document.getElementById('pch-toast');
+    if (el) el.classList.remove('is-dragging');
+  }
+  /* Swipe to dismiss: the toast follows the finger (or mouse) sideways and fades as it goes. Released far enough or with a
+     flick, it flies off that side and closes; otherwise it springs back. The countdown waits while it is being dragged. */
+  let pchToastSwipeToken = 0;
+  function pchToastClearSwipeStyle(el) {
+    pchToastSwipeToken++;
+    ['transition', 'transform', 'opacity', 'pointer-events'].forEach(function (k) { el.style.removeProperty(k); });
+  }
+  function pchToastDragMove(el, e) {
+    const h = pchToastHold, dx = e.clientX - h.x0, dy = e.clientY - h.y0;
+    if (!h.dragging) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;   // not (yet) a sideways drag
+      h.dragging = true;
+      clearTimeout(h.timer); h.timer = null;                                 // it is a swipe, not a press-and-hold
+      pchToastClock.pause();
+      el.classList.add('is-dragging');
+    }
+    h.dx = dx;
+    const now = performance.now();
+    h.samples.push({ t: now, x: e.clientX });
+    while (h.samples.length > 2 && now - h.samples[0].t > 100) h.samples.shift();
+    const w = el.offsetWidth || 300;
+    el.style.transform = 'translate(calc(-50% + ' + dx + 'px), 0)';
+    el.style.opacity = String(1 - Math.min(1, Math.abs(dx) / w) * 0.7);
+  }
+  function pchToastDragEnd(el) {
+    const h = pchToastHold, dx = h.dx, w = el.offsetWidth || 300;
+    const a = h.samples[0], b = h.samples[h.samples.length - 1];
+    const v = (a && b && b.t > a.t) ? (b.x - a.x) / (b.t - a.t) : 0;          // px per ms
+    const away = Math.abs(dx) > w * 0.4 || (Math.abs(v) > 0.4 && (v > 0) === (dx > 0) && Math.abs(dx) > 20);
+    pchToastHoldReset();
+    const ms = spMotionMs('--sp-dur-small', 200);
+    if (away) {
+      const side = dx > 0 ? 1 : -1, token = ++pchToastSwipeToken;
+      pchToastClock.stop();
+      el.style.transition = 'transform ' + ms + 'ms var(--sp-ease-exit), opacity ' + ms + 'ms var(--sp-ease-exit)';
+      el.style.transform = 'translate(calc(-50% + ' + (side * (w + 48)) + 'px), 0)';
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      setTimeout(function () {
+        if (token !== pchToastSwipeToken) return;                             // a new notice took its place meanwhile
+        pchToastHide();
+        pchToastClearSwipeStyle(el);
+      }, ms + 30);
+    } else {
+      const token = ++pchToastSwipeToken;
+      el.style.transition = 'transform ' + ms + 'ms var(--sp-ease-standard), opacity ' + ms + 'ms var(--sp-ease-standard)';
+      el.style.removeProperty('transform'); el.style.removeProperty('opacity');
+      setTimeout(function () { if (token === pchToastSwipeToken) el.style.removeProperty('transition'); }, ms + 30);
+      pchToastClock.resume();
+    }
   }
   function pchToastHoldRelease(e) {
     const h = pchToastHold;
     if (h.pointerId === null || (e && e.pointerId !== undefined && e.pointerId !== h.pointerId)) return;
     const el = document.getElementById('pch-toast');
     if (el && e && e.pointerId !== undefined && el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) { try { el.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+    if (h.dragging && el) { pchToastDragEnd(el); return; }   // a sideways swipe ends: fly away or spring back
     const wasHeld = h.held;
     pchToastHoldReset();
     if (wasHeld) {
@@ -5115,10 +5228,11 @@
       if (!el.classList.contains('on') || !pchToastClock.active) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       pchToastHoldReset();
-      h.pointerId = e.pointerId;
+      h.pointerId = e.pointerId; h.x0 = e.clientX; h.y0 = e.clientY;
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* not supported / already released */ }
       h.timer = setTimeout(function () { h.timer = null; h.held = true; pchToastClock.pause(); }, PCH_TOAST_HOLD_MS);
     });
+    el.addEventListener('pointermove', function (e) { if (h.pointerId !== null && e.pointerId === h.pointerId) pchToastDragMove(el, e); });
     el.addEventListener('pointerup', function (e) { pchToastHoldRelease(e); });
     el.addEventListener('pointercancel', function (e) { pchToastHoldRelease(e); });
     el.addEventListener('lostpointercapture', function (e) { pchToastHoldRelease(e); });
@@ -5151,6 +5265,7 @@
       + shown.map(function (l) { return '<div class="pcht-line ' + l.tone + '">' + l.text + '</div>'; }).join('')
       + (lines.length > PCH_TOAST_MAX ? '<div class="pcht-more">+' + (lines.length - PCH_TOAST_MAX) + ' और बदलाव</div>' : '')
       + '<div class="pcht-bar" aria-hidden="true"><i></i></div>';
+    pchToastClearSwipeStyle(el);
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     pchToastHoldReset();                 // a new notice starts a fresh countdown even if a press was in progress
     pchToastClock.start(lines.length >= 3 ? PCH_TOAST_MS_LONG : PCH_TOAST_MS, el.querySelector('.pcht-bar > i'));
@@ -5804,7 +5919,7 @@
       const hasRange = item.start != null && item.end != null;
       let rail;
       if (kind === 'current' && hasRange) {
-        rail = '<div class="eld-rail" id="eld-rail-cur"><span class="eld-line is-track"><span class="eld-line-fill"></span></span><span class="eld-now" title="अभी"></span></div>';
+        rail = '<div class="eld-rail" id="eld-rail-cur"><span class="eld-line is-track"><span class="eld-line-fill"></span></span><span class="eld-now" aria-hidden="true"></span></div>';
       } else {
         rail = '<div class="eld-rail"><span class="eld-line' + (kind === 'future' ? ' is-future' : '') + '"></span></div>';
       }
@@ -6824,7 +6939,7 @@
       if (VS.sess) vsFinish(VS.sess, false);
       vsSetMic(false); vsStopSpeaking(); vsConsentShow(false);
       sh.classList.remove('is-in'); sh.hidden = true;
-      vsReset();          // the next opening must not show this search's answer
+      spAnimOut(sh, 'sp-out', function () { if (!VS.open) vsReset(); });   // the next opening must not show this search's answer (vsOpen resets too)
       vsFitViewport();   // VS.open is false here: clears the inline size
       document.body.classList.remove('vs-lock');
       spModalClosed('vs-sheet');   // no-op when Back already removed its entry
@@ -6975,7 +7090,7 @@
     document.body.classList.remove('pch-offline');
     netNav(true);
     const content = netEl('pch-content');
-    if (content) content.style.display = 'block';
+    if (content) { content.style.display = 'block'; spAnimIn(content, 'sp-soft-in'); }
     // laid out while hidden: fit the calendar's paksha text and the place name now that they have a width
     try { pchCalFitPaksha(); pchGtFitLoc(); } catch (e) { /* ignore */ }
   }
@@ -7261,9 +7376,62 @@ function spReapplyScroll() {
   if (spRestore && !spRestore.cancelled && Date.now() < spRestore.until) window.scrollTo(0, spRestore.y);
 }
 
+/* ── Page slide (Android style) ──
+   The page switch itself stays instant (every check such as spPageVisible / eldIsOpen sees the new page at once);
+   only the picture is animated: the page that was on screen is kept visible for a moment as a fixed, non-touchable
+   copy of itself (.sp-nav-leave — its own inline display stays 'none'), and the new page slides over or under it.
+   Forward (deeper page) = new page comes in from the right; back (to a shallower page) = the top page leaves to the right.
+   Each page is clipped to the app column, so on a computer nothing slides over the grey area beside the frame. */
+var SP_PAGE_IDS = ['page-panchang', 'page-vrattyohar', 'page-holidays', 'page-choghadiya', 'page-hora', 'page-fullpanchang', 'page-element-detail', 'page-about', 'page-accountsettings',
+     'page-appsettings', 'page-help', 'page-contactus'];
+var spNavAnim = null;   // { leave, enter, timer } while a slide is running
+function spPageLevel(id) { return id === 'page-panchang' ? 0 : (id === 'page-element-detail' ? 2 : 1); }
+function spNavFinish() {
+  var a = spNavAnim;
+  if (!a) return;
+  spNavAnim = null;
+  clearTimeout(a.timer);
+  [a.leave, a.enter].forEach(function (el) {
+    el.classList.remove('sp-nav-leave', 'sp-nav-enter', 'sp-nav-fwd', 'sp-nav-back');
+    el.removeEventListener('animationend', a.onEnd);
+  });
+  a.leave.style.removeProperty('top'); a.leave.style.removeProperty('left'); a.leave.style.removeProperty('width');
+  if (!a.leaveWasInert) a.leave.removeAttribute('inert');
+  document.documentElement.classList.remove('sp-nav-anim');
+}
+function spNavStart(leave, enter, leaveTop, dir, col) {
+  var a = { leave: leave, enter: enter, leaveWasInert: true, left: 2, timer: null, onEnd: null };
+  a.onEnd = function (e) {
+    if (e.target !== leave && e.target !== enter) return;          // animations inside the page bubble up too
+    if (--a.left <= 0 && spNavAnim === a) spNavFinish();
+  };
+  if (!leave.classList.contains('sp-nav-leave')) {                 // normally already set by showSecondaryPage
+    leave.style.top = leaveTop + 'px'; leave.style.left = col.left + 'px'; leave.style.width = col.width + 'px';
+    leave.classList.add('sp-nav-leave', 'sp-nav-' + dir);
+  }
+  enter.classList.add('sp-nav-enter', 'sp-nav-' + dir);
+  document.documentElement.classList.add('sp-nav-anim');
+  leave.addEventListener('animationend', a.onEnd);
+  enter.addEventListener('animationend', a.onEnd);
+  a.timer = setTimeout(function () { if (spNavAnim === a) spNavFinish(); }, 700);   // safety net
+  spNavAnim = a;
+}
 function showSecondaryPage(pageId) {
-    ['page-panchang', 'page-vrattyohar', 'page-holidays', 'page-choghadiya', 'page-hora', 'page-fullpanchang', 'page-element-detail', 'page-about', 'page-accountsettings',
-     'page-appsettings', 'page-help', 'page-contactus'].forEach(function(id) {
+    spNavFinish();                                                   // a slide still running ends at once
+    var curEl = null;
+    SP_PAGE_IDS.forEach(function (id) { var el = document.getElementById(id); if (!curEl && el && el.style.display !== 'none') curEl = el; });
+    var newEl = document.getElementById(pageId);
+    var still = false;
+    try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
+    var animate = !!(curEl && newEl && curEl !== newEl && !still);
+    var leaveTop = animate ? curEl.getBoundingClientRect().top : 0;   // where the old page sits on screen right now
+    var navDir = animate ? (spPageLevel(pageId) < spPageLevel(curEl.id) ? 'back' : 'fwd') : '';
+    var col = animate ? (document.querySelector('.pages') || document.body).getBoundingClientRect() : null;
+    if (animate) {   // pin the old page in place FIRST, so hiding it below never throws its layout away (that rebuild was a big hitch)
+      curEl.style.top = leaveTop + 'px'; curEl.style.left = col.left + 'px'; curEl.style.width = col.width + 'px';
+      curEl.classList.add('sp-nav-leave', 'sp-nav-' + navDir);
+    }
+    SP_PAGE_IDS.forEach(function(id) {
       var el = document.getElementById(id);
       if (!el) return;
       if (id === pageId) {
@@ -7275,6 +7443,7 @@ function showSecondaryPage(pageId) {
       }
     });
     window.scrollTo(0, 0);
+    if (animate) spNavStart(curEl, newEl, leaveTop, navDir, col);
   }
 
   /* ── Profile modal + circular photo crop (localStorage only) ── */
@@ -7398,7 +7567,7 @@ function showSecondaryPage(pageId) {
 
   window.closeProfileModal = function closeProfileModal() {
     var modal = document.getElementById('profile-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal) { modal.style.display = 'none'; spAnimOut(modal, 'sp-out'); }   // closed at once; its picture fades out
     document.body.style.overflow = '';
     spModalClosed('profile-modal');
     _profilePendingPhoto = null;
@@ -7512,10 +7681,12 @@ function showSecondaryPage(pageId) {
 
   window.closeCropModal = function closeCropModal() {
     var modal = document.getElementById('profile-crop-modal');
-    if (modal) modal.style.display = 'none';
-    spModalClosed('profile-crop-modal');
     var img = document.getElementById('crop-image');
-    if (img) img.removeAttribute('src');
+    if (modal) {
+      modal.style.display = 'none';
+      spAnimOut(modal, 'sp-out', function () { if (img && modal.style.display === 'none') img.removeAttribute('src'); });
+    } else if (img) img.removeAttribute('src');
+    spModalClosed('profile-crop-modal');
   };
 
   function updateCropTransform() {
@@ -7629,8 +7800,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.7.7';
-var SP_APP_RELEASE_DATE = '10 December 2026';
+var SP_APP_VERSION = 'v3.8.2';
+var SP_APP_RELEASE_DATE = '11 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
@@ -7683,7 +7854,7 @@ function toggleSettings() {
 }
 function closeSettings() {
   var m = document.getElementById('settings-menu');
-  if (m) m.classList.remove('open');
+  if (m && m.classList.contains('open')) { m.classList.remove('open'); spAnimOut(m, 'sp-out'); }
   spSetMenuExpanded(false);
   spModalClosed('settings-menu');
 }
@@ -7851,4 +8022,221 @@ function deleteMyLocalData() {
   function block(e) { if (isBackdrop(e.target)) e.preventDefault(); }
   document.addEventListener('touchmove', block, { passive: false });
   document.addEventListener('wheel', block, { passive: false });
+})();
+
+/* Touch press style: iPhone Safari shows the CSS :active state only when the page listens for touchstart. */
+document.addEventListener('touchstart', function () {}, { passive: true });
+
+/* ── Short open / close animations (step 4) ──
+   spAnimOut: the element is ALREADY closed for the app (display none / hidden / class removed) — every check sees it closed.
+   The class only keeps its picture on screen, untouchable, while it fades; `after` runs once the fade is over.
+   spAnimIn: plays a one-time entrance animation (class removed again when it ends). Speeds come from the CSS tokens. */
+function spMotionMs(token, fallback) {
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(token));
+    return isNaN(v) ? fallback : v;
+  } catch (e) { return fallback; }
+}
+function spAnimOut(el, cls, after) {
+  if (!el) return;
+  clearTimeout(el._spOutT);
+  if (el.classList.contains(cls)) { el.classList.remove(cls); void el.offsetWidth; }   // a fade already running starts again
+  el.classList.add(cls);   // added BEFORE anything reads styles, so the element never stops being drawn (its transitions keep running)
+  var ms = spMotionMs('--sp-dur-pop-out', 200);
+  if (!ms) { el.classList.remove(cls); if (after) after(); return; }
+  el._spOutT = setTimeout(function () { el.classList.remove(cls); if (after) after(); }, ms + 60);
+}
+function spAnimIn(el, cls) {
+  if (!el || !spMotionMs('--sp-dur-small', 200)) return;
+  clearTimeout(el._spInT);
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  el._spInT = setTimeout(function () { el.classList.remove(cls); }, spMotionMs('--sp-dur-pop-in', 250) + 100);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   SWIPE CAROUSEL (step 5) — month / day pages that follow the finger (or the mouse)
+   One engine, six places: calendar, muhurt card, Vrat-Tyohar list, holiday list, Choghadiya and Hora days.
+   How it works: when a sideways drag starts, a picture (clone) of what is on screen is laid over it and the real
+   view is switched to the neighbouring month / day with the module's own nav function. The picture and the real
+   view then move together with the finger, side by side. On release the move is finished (far or fast enough) or
+   undone (the nav function is called back the other way). The ‹ › buttons play the same slide.
+   Only sideways drags are taken: up-down movement is left to the page (scroll, mouse wheel).
+   ══════════════════════════════════════════════════════════════════ */
+var SP_SWIPES = {};
+function spSwipeSetup(name, cfg) {
+  var clip = document.getElementById(cfg.clip), slide = document.getElementById(cfg.slide);
+  if (!clip || !slide) return;
+  var zone = cfg.zone ? document.getElementById(cfg.zone) : clip;
+  clip.classList.add('sp-swipe-clip-box');
+  zone.classList.add('sp-swipe-zone');
+  var btn = function (dir) { return document.getElementById(dir > 0 ? cfg.next : cfg.prev); };
+  var canGo = function (dir) { var b = btn(dir); return !!b && !b.disabled && b.offsetParent !== null; };
+  var S = null;          // the drag / slide in progress
+  var lastDragEnd = 0;   // a click right after a drag is not a tap
+
+  function nav(dir) {
+    var p = null;
+    try { p = cfg.nav(dir); } catch (e) { /* the module keeps its own state */ }
+    if (p && typeof p.then === 'function') {
+      S.async = true;
+      slide.classList.add('sp-swipe-wait');
+      // never wait for a slow network forever: after 3 s the slide ends anyway (the view still updates when the data arrives)
+      var limit = new Promise(function (ok) { setTimeout(ok, 3000); });
+      S.pending = Promise.all([S.pending, Promise.race([p.catch(function () {}), limit])]);
+      var mine = S.pending;
+      mine.then(function () { if (S && S.pending === mine) slide.classList.remove('sp-swipe-wait'); });
+    }
+  }
+  function makeGhost() {
+    var g = slide.cloneNode(true);   // ids are kept so the id-based styles still apply; it sits AFTER the real view, so lookups find the real one
+    g.classList.add('sp-swipe-ghost');
+    g.classList.remove('sp-swipe-wait');
+    g.setAttribute('inert', ''); g.setAttribute('aria-hidden', 'true');
+    g.style.willChange = 'transform';
+    g.style.left = slide.offsetLeft + 'px'; g.style.top = slide.offsetTop + 'px'; g.style.width = slide.offsetWidth + 'px';
+    slide.parentNode.insertBefore(g, slide.nextSibling);
+    return g;
+  }
+  function setX(el, x, ms) {
+    if (!el) return;
+    var tr = ms ? 'transform ' + ms + 'ms var(--sp-ease-enter)' : 'none';
+    if (el._spTr !== tr) { el.style.transition = tr; el._spTr = tr; }    // only touch it when it really changes
+    el.style.transform = 'translate3d(' + (x || 0) + 'px,0,0)';
+  }
+  function rubber(dx) { var w = S.W; return (dx / Math.abs(dx || 1)) * w * 0.12 * (1 - Math.exp(-Math.abs(dx) / (w * 0.5))); }
+  function lockHeight() { slide.style.minHeight = Math.max(S.oldH, slide.offsetHeight) + 'px'; }
+  // which neighbour is prepared: +1 = next (comes from the right), -1 = previous, 0 = none (edge: rubber band)
+  function prepare(dir) {
+    if (S.dir === dir) return;
+    if (S.dir) {                                   // the finger crossed back over the start: return to the original view first
+      nav(-S.dir);
+      if (S.can[dir]) { nav(dir); S.dir = dir; }   // the picture stays: it shows the original view
+      else { S.ghost.remove(); S.ghost = null; S.dir = 0; }
+      return;
+    }
+    if (S.can[dir]) {
+      S.ghost = makeGhost();
+      S.dir = dir;
+      nav(dir);
+      lockHeight();
+      S.pending.then(function () { if (S && S.dir === dir) lockHeight(); });
+    }
+  }
+  function place(dx) {
+    S.dx = dx;
+    if (S.dir) { setX(S.ghost, dx, 0); setX(slide, dx + (S.dir > 0 ? S.W : -S.W), 0); }
+    else setX(slide, rubber(dx), 0);
+  }
+  function begin(pointerId) {
+    window.spSwipeBusy = true;
+    S = { id: pointerId, W: clip.getBoundingClientRect().width, oldH: slide.offsetHeight, dir: 0, ghost: null, dx: 0,
+          can: { '1': canGo(1), '-1': canGo(-1) },   // read once, from the view the drag started on
+          pending: Promise.resolve(), async: false, samples: [], settling: false, done: null };
+    slide.style.willChange = 'transform';
+    zone.classList.add('sp-swiping');
+  }
+  function cleanup() {
+    if (!S) return;
+    var s = S;
+    if (s.ghost) s.ghost.remove();
+    slide.style.transform = ''; slide.style.transition = ''; slide._spTr = null; slide.style.willChange = '';
+    slide.classList.remove('sp-swipe-wait');
+    zone.classList.remove('sp-swiping');
+    slide.style.minHeight = '';   // the box takes the new view's height at once (animating height re-laid-out the page every frame)
+    S = null;
+    window.spSwipeBusy = false;
+  }
+  // finish (commit) or undo, animating from where the drag left off
+  function settle(commit, speed) {
+    var s = S; s.settling = true;
+    var full = spMotionMs('--sp-dur-settle', 250);
+    var endGhost = commit ? (s.dir > 0 ? -s.W : s.W) : 0;
+    var endSlide = commit ? 0 : (s.dir > 0 ? s.W : -s.W);
+    var left = s.dir ? Math.abs(endGhost - s.dx) : Math.abs(rubber(s.dx));
+    var ms = full ? Math.round(Math.max(120, Math.min(full, left / Math.max(Math.abs(speed || 0), s.W / full)))) : 0;
+    if (s.dir) { setX(s.ghost, endGhost, ms); setX(slide, endSlide, ms); } else setX(slide, 0, ms);
+    s.done = function () {
+      if (S !== s || !s.done) return; s.done = null;
+      if (s.dir && !commit) nav(-s.dir);
+      if (s.async) s.pending.then(function () { if (S === s) cleanup(); }); else cleanup();   // instant views finish at once
+    };
+    setTimeout(function () { if (s.done) s.done(); }, ms + 30);
+  }
+  function finishNow() { if (S && S.done) { S.done(); } }
+
+  // ── pointer: touch and mouse alike ──
+  var P = null;   // pointer down, not yet known whether it is a sideways drag
+  zone.addEventListener('pointerdown', function (e) {
+    if (S && !S.settling && S.id !== null && e.pointerId !== S.id) release(null);   // an old drag that never ended: let it go
+    if (S && S.settling) finishNow();              // a new swipe during the last one's slide: finish that one now
+    if (S || P) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    P = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  zone.addEventListener('pointermove', function (e) {
+    if (P && e.pointerId === P.id && !S) {
+      var dx0 = e.clientX - P.x, dy0 = e.clientY - P.y;
+      if (Math.abs(dx0) < 10 && Math.abs(dy0) < 10) return;
+      if (Math.abs(dx0) < Math.abs(dy0) * 1.2) { P = null; return; }   // up-down: it is a scroll, not ours
+      begin(P.id);
+      S.x0 = P.x;
+      try { zone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+    if (!S || S.settling || e.pointerId !== S.id) return;
+    var dx = e.clientX - S.x0, now = performance.now();
+    S.samples.push({ t: now, x: e.clientX });
+    while (S.samples.length > 2 && now - S.samples[0].t > 100) S.samples.shift();
+    if (Math.abs(dx) > 2) prepare(dx < 0 ? 1 : -1);
+    place(dx);
+  });
+  function release(e) {
+    if (P && (!e || e.pointerId === P.id)) P = null;
+    if (!S || S.settling || (e && e.pointerId !== S.id)) return;
+    lastDragEnd = performance.now();
+    var a = S.samples[0], b = S.samples[S.samples.length - 1];
+    var v = (a && b && b.t > a.t) ? (b.x - a.x) / (b.t - a.t) : 0;   // px per ms, + = rightwards
+    var commit = !!S.dir && (Math.abs(S.dx) > S.W * 0.3 || (Math.abs(v) > 0.35 && (v < 0) === (S.dir > 0) && Math.abs(S.dx) > 16));
+    settle(commit, v);
+  }
+  zone.addEventListener('pointerup', release);
+  zone.addEventListener('pointercancel', release);
+  // safety nets: the end of a drag is never missed, even if it lands somewhere else or the app goes to the background
+  window.addEventListener('pointerup', function (e) { if (S && !S.settling && e.pointerId === S.id) release(e); }, true);
+  window.addEventListener('pointercancel', function (e) { if (S && !S.settling && e.pointerId === S.id) release(e); }, true);
+  window.addEventListener('blur', function () { if (S && !S.settling && S.id !== null) release(null); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.settling && S.id !== null) release(null); });
+  // only the zone's own capture counts: a touch is first captured by the element under the finger, and that element
+  // losing it (when the zone takes over) bubbles up here too
+  zone.addEventListener('lostpointercapture', function (e) { if (e.target === zone && S && !S.settling && e.pointerId === S.id) release(e); });
+  zone.addEventListener('click', function (e) {          // the click that ends a drag must not select a date / open an item
+    if (performance.now() - lastDragEnd < 400) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  zone.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  // ‹ › buttons: the same slide, without a finger
+  function go(dir) {
+    finishNow();
+    if (S || !canGo(dir)) return;
+    if (!spMotionMs('--sp-dur-settle', 250)) { try { cfg.nav(dir); } catch (e) { /* ignore */ } return; }
+    begin(null);
+    prepare(dir);
+    place(0);
+    void slide.offsetWidth;
+    settle(true, 0);
+  }
+  SP_SWIPES[name] = { go: go };
+}
+window.spSwipeGo = function (name, dir) {
+  var s = SP_SWIPES[name];
+  if (s) s.go(dir);
+};
+(function spSwipeInit() {
+  spSwipeSetup('cal',    { clip: 'pch-cal-card', slide: 'pch-cal-grid', prev: 'pch-cal-prev', next: 'pch-cal-next', nav: function (d) { return window.pchCalNav(d); } });
+  spSwipeSetup('muhurt', { clip: 'pch-muhurt-card', slide: 'pch-muhurt-dates-list', prev: 'pch-muhurt-prev', next: 'pch-muhurt-next', nav: function (d) { return window.pchMuhurtNav(d); } });
+  spSwipeSetup('vrat',   { clip: 'vrat-swipe', slide: 'vrat-full-list', prev: 'vrat-month-prev', next: 'vrat-month-next', nav: function (d) { return window.pchVratNav(d); } });
+  spSwipeSetup('hol',    { clip: 'hol-swipe', slide: 'hol-full-list', prev: 'hol-month-prev', next: 'hol-month-next', nav: function (d) { return window.pchHolNav(d); } });
+  spSwipeSetup('chogh',  { clip: 'chogh-swipe', slide: 'chogh-swipe-slide', prev: 'chogh-date-prev', next: 'chogh-date-next', nav: function (d) { return window.pchChoghDateNav(d); } });
+  spSwipeSetup('hora',   { clip: 'hora-swipe', slide: 'hora-swipe-slide', prev: 'hora-date-prev', next: 'hora-date-next', nav: function (d) { return window.pchHoraDateNav(d); } });
 })();
