@@ -347,7 +347,6 @@ body::after { display: none; }
   box-shadow: none;
 }
 .header-avatar svg { stroke: #fff; }
-.header-avatar:hover { box-shadow: 0 0 0 3px rgba(199,154,69,0.4); }
 .header-avatar.has-photo { background: transparent; border-color: var(--brass); }
 
 /* Hero banner */
@@ -424,18 +423,6 @@ body::after { display: none; }
 .header-logo { cursor: pointer; }
 .header-logo:hover .samaj { color: #F0D9A4; }
 .header-avatar { position: relative; }
-.header-avatar::before, .header-settings-btn::before {
-  content: ''; position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%); width: 48px; height: 48px;
-}
-.header-settings-btn {
-  width: 36px; height: 36px; border-radius: 50%; position: relative;
-  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
-  cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: background 0.2s; padding: 0;
-}
-.header-settings-btn:hover { background: rgba(255,255,255,0.2); }
-.header-settings-btn svg { stroke: #fff;}
 
 .settings-menu {
   display: none; position: absolute;
@@ -577,7 +564,6 @@ body.dark-mode .profile-btn-secondary { color: var(--ink); }
 body.dark-mode .profile-back { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
 body.dark-mode .pch-gt-change { color: #B9B6F5; border-color: var(--indigo); }
 body.dark-mode .about-footer a { color: #B9B6F5 !important; }
-body.dark-mode .header-avatar { border-color: rgba(255,255,255,0.7); }
 
 /* Long company name in the header: let it truncate instead of crowding the buttons */
 .header-logo { min-width: 0; flex: 1 1 auto; }
@@ -722,16 +708,9 @@ body.dark-mode #page-element-detail {
 
 /* Muhurat: "अभी" tag after the time of the slot running now (same look as the Choghadiya tag) */
 
-/* Header icons: app icon, settings and profile all share one size */
+/* Header app icon */
 .header { --hdr-icon: 38px; }
-.header-logo .mandala,
-.header-settings-btn,
-.header-avatar { width: var(--hdr-icon); height: var(--hdr-icon); flex-shrink: 0; }
-.header-logo .mandala,
-.header-settings-btn,
-.header-avatar { border-width: 1.5px; border-style: solid; }
-.header-settings-btn svg { width: 26px; height: 26px; }
-.header-avatar svg { width: 22px; height: 22px; }
+.header-logo .mandala { width: var(--hdr-icon); height: var(--hdr-icon); flex-shrink: 0; border-width: 1.5px; border-style: solid; }
 
 /* Hide the disclaimer on the first screen while the location selector is showing */
 #page-panchang:has(#pch-location-section:not([style*="display:none"]):not([style*="display: none"])) .pch-disclaimer { display: none; }
@@ -1231,9 +1210,9 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
    rashi / choghadiya / kaal change while the page is live. Hidden until .on; tap to dismiss. ── */
 #pch-toast {
   position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 10040;
-  box-sizing: border-box; width: min(calc(100vw - 24px), 456px); padding: 12px 14px 10px;
+  box-sizing: border-box; width: min(calc(100vw - 24px), 456px); padding: 14px 16px 12px;
   background: linear-gradient(155deg, rgba(34, 34, 48, 0.95), rgba(8, 8, 14, 0.98)); color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 20px;
   box-shadow: 0 18px 40px -12px rgba(0,0,0,.55);
   opacity: 0; visibility: hidden; pointer-events: none; cursor: default;
   overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -1241,13 +1220,14 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
   transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.1), visibility 0s linear .3s;
 }
 #pch-toast.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.1); }
-.pcht-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: #F0D9A4; }
-.pcht-time { font-weight: 600; color: rgba(255,255,255,.75); white-space: nowrap; }
-.pcht-line { padding: 6px 0; font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.95); border-top: 1px solid rgba(255,255,255,.12); }
+.pcht-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; color: #F0D9A4; }
+.pcht-time { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.82); white-space: nowrap; }
+.pcht-line { padding: 7px 0; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.95); border-top: 1px solid rgba(255,255,255,.12); }
 .pcht-line b { font-weight: 700; color: #fff; }
 .pcht-line.good b { color: #7FE0A8; }
 .pcht-line.bad b { color: #FFA29B; }
-.pcht-more { padding-top: 6px; font-size: 12px; color: rgba(255,255,255,.7); border-top: 1px solid rgba(255,255,255,.12); }
+.pcht-t { white-space: nowrap; }   /* a time / time range wraps as a whole */
+.pcht-more { padding-top: 7px; font-size: 13px; color: rgba(255,255,255,.82); border-top: 1px solid rgba(255,255,255,.12); }
 /* auto-dismiss progress bar (filled from 0 to 100% by panchang.js; pauses while the toast is pressed and held) */
 .pcht-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.14); pointer-events: none; }
 .pcht-bar > i { display: block; width: 100%; height: 100%; background: var(--brass); transform: scaleX(0); transform-origin: left center; will-change: transform; }
@@ -1878,15 +1858,9 @@ body.dark-mode .vrat-date-badge, body.dark-mode .hol-date-badge { box-shadow: va
 #gps-consent-note:empty { display: none; }
 #gps-consent-note { text-align: left; }
 
-/* GPS consent toggle: consent box slides down under the toggle row; error shake on the switch; soft pulse on the box */
+/* GPS consent toggle: consent box under the toggle row. (The pulse below is used only by the voice-search sheet's mic consent.) */
 .gps-consent .lm-consent-box { margin-top: 14px; }
 .gps-consent .lm-consent-text { color: var(--ink); }
-.switch.is-shake { animation: gpsShake .45s cubic-bezier(.36,.07,.19,.97); }
-.switch.is-shake .switch-track { border-color: #C62828; box-shadow: 0 0 0 3px rgba(198,40,40,.18); }
-@keyframes gpsShake {
-  10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); }
-  30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); }
-}
 .lm-consent-tick.is-pulse { animation: gpsPulse .9s ease-out; }
 @keyframes gpsPulse {
   0% { box-shadow: 0 0 0 0 rgba(108,103,220,.55); transform: scale(1); }
@@ -1895,18 +1869,15 @@ body.dark-mode .vrat-date-badge, body.dark-mode .hol-date-badge { box-shadow: va
 }
 #gps-consent-note.is-error { color: #C62828; font-weight: 600; }
 body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
-@media (prefers-reduced-motion: reduce) { .switch.is-shake, .lm-consent-tick.is-pulse { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lm-consent-tick.is-pulse { animation: none; } }
 
-/* GPS consent card: title line, then [checkbox + text | switch] (or [withdraw text | switch] once consent is on) */
+/* GPS / mic consent cards: title line, then [consent text | switch] (same text whether the switch is on or off). The switch alone gives consent. */
 .gps-consent-line { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 .gps-consent-line > .switch { flex-shrink: 0; }
-.download-data-card .gps-consent-box { flex: 1 1 auto; min-width: 0; margin-top: 0; }
-.gps-consent-box[hidden], .gps-consent-withdraw[hidden] { display: none; }
-.gps-consent-box .lm-consent-text { color: var(--ink); }
-.gps-consent-withdraw { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
+.gps-consent-text { cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* tapping the text flips the switch too (label for it) */
+.gps-consent-text { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
 
-/* GPS consent line: the switch sat on the geometric middle of the two text lines, which read as low next to the
-   checkbox and the first line. Align it to the top of the line instead, so it sits level with the checkbox row. */
+/* Consent line: the switch is aligned to the top of the text, level with its first line. */
 .gps-consent-line { align-items: flex-start; }
 .gps-consent-line > .switch { margin-top: -1px; }
 
@@ -1939,7 +1910,7 @@ body.dark-mode .credits-card a { color: #B9B6F5; }
    Reuses the page's section / card, the OK button (.lm-ok) and the busy overlay's sun, orbit and bar.
    ══════════════════════════════════════════════════════════════════ */
 body.pch-offline #pch-content, body.pch-offline #pch-busy, body.pch-offline #pch-gps-loading { display: none !important; }
-body.pch-offline .header-settings-btn, body.pch-offline .header-avatar, body.pch-offline .header-voice-btn { opacity: .45; pointer-events: none; cursor: not-allowed; }
+body.pch-offline .header-settings-btn, body.pch-offline .header-voice-btn { opacity: .45; pointer-events: none; cursor: not-allowed; }
 .pch-off[hidden] { display: none; }
 #page-panchang .pch-off { margin-top: 20px; }
 .pch-off-card { text-align: center; padding: 26px 20px 20px; }
@@ -1994,8 +1965,8 @@ body.dark-mode .pch-off-status { color: #B9B6F5; }
 body.dark-mode .pch-off-status.is-error, body.dark-mode .pch-off-steps li.is-fail { color: #F2928F; }
 body.dark-mode .pch-off-steps li.is-done::before { background: #2A8F5A; border-color: #2A8F5A; }
 
-/* Public Holidays page: note shown when the selected location's state has no verified state-level list yet */
-.hol-scope-note { margin: -4px 2px 14px; padding: 10px 12px; border-radius: 12px; background: rgba(46,125,107,0.08); border: 1px solid rgba(46,125,107,0.22); font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+/* Public Holidays page (below the list card): note shown when the selected location's state has no verified state-level list yet */
+.hol-scope-note { margin: 14px 2px 0; padding: 10px 12px; border-radius: 12px; background: rgba(46,125,107,0.08); border: 1px solid rgba(46,125,107,0.22); font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
 .hol-scope-note[hidden] { display: none; }
 body.dark-mode .hol-scope-note { background: rgba(127,214,190,0.08); border-color: rgba(127,214,190,0.24); }
 
@@ -2004,14 +1975,6 @@ body.dark-mode .hol-scope-note { background: rgba(127,214,190,0.08); border-colo
 .hol-chip.hol-chip--est { opacity: 0.8; font-style: italic; }
 
 /* ── Voice search · "पंचांग से पूछें" ── */
-.header-voice-btn {
-  width: 36px; height: 36px; border-radius: 50%; position: relative; padding: 0; cursor: pointer;
-  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
-  display: flex; align-items: center; justify-content: center; transition: background 0.2s;
-}
-.header-voice-btn::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 48px; height: 48px; }
-.header-voice-btn:hover { background: rgba(255,255,255,0.2); }
-.header-voice-btn svg { width: 19px; height: 19px; stroke: #fff; }
 .vs { position: fixed; inset: 0; z-index: 1200; background: rgba(10,10,25,0.45); display: flex; align-items: flex-end; justify-content: center; }
 .vs[hidden] { display: none; }
 .vs-panel {
@@ -2050,7 +2013,7 @@ body.dark-mode .vs-status.is-err { color: #F1948A; }
 .vs-title { font-size: 15px; font-weight: 700; color: var(--indigo); margin-bottom: 6px; }
 .vs-line { font-size: 14px; line-height: 1.55; margin: 3px 0; }
 .vs-open { margin-top: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--indigo); background: none; border: 1px solid var(--indigo); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
-.vs-examples-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 4px 2px 6px; }
+.vs-examples-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 4px 0 6px; }   /* left edge level with the example chips */
 .vs-examples { display: flex; flex-wrap: wrap; gap: 6px; }
 .vs-examples button { font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
 .vs-speak { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13.5px; margin: 12px 2px 2px; }
@@ -2058,13 +2021,22 @@ body.dark-mode .vs-status.is-err { color: #F1948A; }
 .vs-speak-switch { transform: scale(.85); transform-origin: center; }   /* a little smaller than the Settings switch */
 .vs-privacy { font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); margin: 2px 2px 0; }
 
-/* Calendar card month switch: same as the Public Holidays switch — 30px buttons with the 15px chevron icon centred,
-   24px from a fixed 190px title box (the widest month / masa line is ~113px), so the buttons never move between months. */
-.pch-cal-card .pch-cal-head { justify-content: center; gap: 24px; }
+/* Calendar card month switch: 30px buttons with the 15px chevron icon centred.
+   Placement is not a fixed pixel gap: the head is a 3-column grid [1fr | title | 1fr]. The two side columns share the
+   space left after the card padding and the title box equally, and each button sits in the middle of its column — so a
+   button is always exactly halfway between the card's inner edge and the title box, on every screen width. */
+.pch-cal-card .pch-cal-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  justify-items: center; align-items: center; gap: 0;
+}
 .pch-cal-card .pch-cal-nav { position: relative; width: 30px; height: 30px; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; line-height: 0; font-size: 0; }
 .pch-cal-card .pch-cal-nav::before { content: ''; position: absolute; inset: -7px; }   /* 44px touch target */
 .pch-cal-card .pch-cal-nav .pch-nav-chev { display: block; width: 15px; height: 15px; flex-shrink: 0; pointer-events: none; }
-.pch-cal-card .pch-cal-title { box-sizing: border-box; width: 190px; padding: 0 22px; flex-shrink: 0; }
+/* Title box: fixed width, just wider than the widest line (measured with the app fonts: "अक्टूबर 2026" ≈ 101px,
+   "कार्तिक – मार्गशीर्ष (पूर्णिमांत)" ≈ 122px), so the buttons never move between months. If a phone's fallback font is wider,
+   the line wraps inside the box instead of running into the buttons. */
+.pch-cal-card .pch-cal-title { box-sizing: border-box; width: 132px; padding: 0; }
+.pch-cal-card .pch-cal-sub { overflow-wrap: anywhere; }
 
 /* Hora page: picture of the running hora's planet, right of its task list, under the time (80px).
    No frame — the planets are cut out; a soft shadow (glow in dark mode) follows their shape. */
@@ -2091,3 +2063,258 @@ body.dark-mode .vs-consent-ok { color: #6FD09A; }
 #mic-consent-note { text-align: left; }
 #mic-consent-note.is-error { color: #C62828; font-weight: 600; }
 body.dark-mode #mic-consent-note.is-error { color: #F2928F; }
+
+/* Data & Privacy: Google privacy link in the Data Storage card */
+.download-data-card p a { color: var(--indigo); font-weight: 600; text-decoration: none; }
+.download-data-card p a:hover { text-decoration: underline; }
+body.dark-mode .download-data-card p a { color: #B9B6F5; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Top bar (mobile first): [app icon + name] ……… 🎤 ⋮
+   Mic and kebab are bare white icons (no circle). Each button is a real 44×44 touch box with a 24px icon;
+   the boxes sit 4px apart, so the icons read ~24px apart. Right padding 6px puts the kebab dots ~16px
+   from the edge, matching the 16px in front of the app icon.
+   ══════════════════════════════════════════════════════════════════ */
+.header { padding: 0 6px 0 16px; }
+.header-logo { gap: 10px; }
+.header-actions { gap: 4px; }
+.header-icon-btn {
+  position: relative; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 0; border-radius: 50%; box-shadow: none;
+  color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease;
+}
+.header-icon-btn svg { display: block; width: 24px; height: 24px; pointer-events: none; }
+.header-voice-btn svg { stroke: #fff; fill: none; }
+.header-settings-btn svg { fill: #fff; stroke: none; }
+/* feedback only while pressed / hovered / menu open — no resting circle */
+.header-icon-btn:active { background: rgba(255,255,255,0.14); }
+@media (hover: hover) { .header-icon-btn:hover { background: rgba(255,255,255,0.10); } }
+.header-settings-btn[aria-expanded="true"] { background: rgba(255,255,255,0.14); }
+.header-icon-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.header-icon-btn:disabled { cursor: not-allowed; }
+@media (max-width: 360px) {
+  .header { padding: 0 4px 0 12px; }
+  .header-logo { gap: 8px; }
+  .header-actions { gap: 2px; }
+}
+
+/* Kebab menu: anchored under the kebab, rows at least 48px tall */
+.settings-menu { top: calc(100% + 6px); right: 4px; min-width: 248px; max-width: calc(100vw - 16px); }
+.settings-item { min-height: 48px; padding: 14px 18px; }
+
+/* Profile row: first item of the menu, then a divider before Account Settings */
+.settings-item.settings-profile { gap: 12px; padding: 12px 18px; min-height: 64px; }
+.settings-profile .header-avatar {
+  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #D9B15C, #A57B2E); border: 0; box-shadow: none; cursor: inherit;
+}
+.settings-profile .header-avatar svg { width: 22px; height: 22px; stroke: #fff; fill: none; }
+.settings-item.settings-profile:hover .header-avatar svg { stroke: #fff; }
+.settings-profile .header-avatar.has-photo { background: transparent; box-shadow: 0 0 0 1.5px var(--brass); }
+.settings-profile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.settings-profile-name { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-profile-sub { margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.settings-item.settings-profile:hover .settings-profile-name { color: var(--indigo); }
+.settings-item.settings-profile + .settings-item { border-top-color: var(--border); }
+
+/* App Settings toggle rows: line icon in the app style (same 2px outline set as the menu icons) instead of an emoji */
+.settings-toggle-icon { color: var(--indigo); }
+.settings-toggle-icon svg { display: block; width: 20px; height: 20px; stroke: currentColor; }
+body.dark-mode .settings-toggle-icon { color: #B9B6F5; }
+
+/* App Settings cards: title line on top, same look as the GPS / mic consent card titles ("माइक्रोफ़ोन की सहमति") */
+.settings-card-title { font-size: 13.5px; font-weight: 700; line-height: 1.7; color: var(--ink-soft); }
+/* Row under the title: [38px icon | text | switch], all top-aligned. The text block is at least as tall as the icon and
+   centred on it, so its first two lines run level with the icon box (same idea as the Vrat-Tyohar date badge and its lines);
+   any extra line flows below. The switch sits on the icon's centre line. */
+.settings-toggle-row.settings-toggle-row--titled { align-items: flex-start; gap: 12px; padding: 0; margin-top: 10px; border-bottom: 0; }
+.settings-toggle-row--titled .settings-toggle-text { min-height: 38px; display: flex; flex-direction: column; justify-content: center; }
+.settings-toggle-row--titled .settings-toggle-desc { font-size: 12.5px; line-height: 1.5; color: var(--ink); }
+.settings-toggle-row--titled > .switch { margin-top: 3.5px; }   /* (38px icon − 31px switch) / 2 */
+
+/* GPS / mic consent cards (Account Settings): same design as the Dark Mode card. The text is a label for the switch, so tapping it flips the switch too. */
+.settings-perm-card .settings-toggle-desc { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.settings-perm-card .help-note { margin-top: 10px; text-align: left; }
+.settings-perm-card .help-note:empty { display: none; }
+
+/* Profile modal: gender radios (पुरुष / महिला) — two pill options on one line, same height as the inputs */
+.profile-gender-row { display: flex; gap: 8px; }
+.profile-gender-opt {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px;
+  padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+  font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color .15s, background .15s;
+}
+.profile-gender-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.profile-gender-dot { flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; border: 1.8px solid var(--ink-soft); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.profile-gender-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--indigo); transform: scale(0); transition: transform .15s; }
+.profile-gender-opt:has(input:checked) { border-color: var(--indigo); background: var(--indigo-pale); }
+.profile-gender-opt input:checked + .profile-gender-dot { border-color: var(--indigo); }
+.profile-gender-opt input:checked + .profile-gender-dot::after { transform: scale(1); }
+.profile-gender-opt:has(input:focus-visible) { outline: 2px solid var(--indigo); outline-offset: 2px; }
+.profile-modal-card .profile-gender-dot::after { background: #C9C6FA; }
+.profile-modal-card .profile-gender-opt input:checked + .profile-gender-dot { border-color: #C9C6FA; }
+
+/* Profile modal: gender radios shown plain — radio + label, no box around each option */
+.profile-gender-row { gap: 28px; }
+.profile-gender-opt, .profile-gender-opt:has(input:checked) {
+  flex: 0 0 auto; padding: 0 4px 0 0; border: 0; border-radius: 0; background: none;
+}
+.profile-gender-opt { min-height: 44px; }   /* touch area kept */
+.profile-gender-row { margin: -8px 0 -6px; }   /* 44px touch rows, but the radios sit close to the "लिंग" label like the inputs do */
+
+
+/* Public Holidays page: with a filter chosen, that institution's chip in every row looks like the active filter chip
+   (.hol-filter-btn.active). Other chips in the row stay as they are. */
+.hol-chip.hol-chip--active { background: #2E7D6B; color: #fff; opacity: 1; }
+.hol-chip.hol-chip--rh.hol-chip--active { border: 1px dashed rgba(255,255,255,0.75); }   /* restricted / optional: still dashed */
+body.dark-mode .hol-chip.hol-chip--active { background: #2E7D6B; color: #fff; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Hora and Choghadiya page explainers as an accordion: closed = only the section title + a chevron on the right (no card);
+   tap the line and the card slides down under it. The title keeps the normal section-title look.
+   ══════════════════════════════════════════════════════════════════ */
+#page-hora .hacc, #page-choghadiya .hacc { margin-top: 14px; }
+#page-hora .about-section:not(.hacc) + .hacc, #page-choghadiya .about-section:not(.hacc) + .hacc { margin-top: 26px; }   /* gap after the Hora lists, as before */
+.hacc-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 44px; margin: 0; padding: 0 2px; border: 0; background: none;
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.hacc-head .about-section-title { margin: 0; min-width: 0; }
+.hacc-head:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 8px; }
+.hacc-chev { flex: 0 0 22px; width: 22px; height: 22px; color: var(--ink-soft); transition: transform .25s ease; }
+.hacc.is-open .hacc-chev { transform: rotate(180deg); }
+/* slide: the body's row grows from 0 to its content height */
+.hacc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
+.hacc.is-open .hacc-body { grid-template-rows: 1fr; }
+.hacc-inner { min-height: 0; overflow: hidden; padding: 0 6px; margin: 0 -6px; }   /* side room so the card shadow is not cut */
+.hacc-inner > .about-card { margin: 8px 0 16px; }
+@media (prefers-reduced-motion: reduce) { .hacc-body, .hacc-chev { transition: none; } }
+
+/* ══════════════════════════════════════════════════════════════════
+   Hora + Choghadiya explainer cards (inside the accordions): same box as the Public Holidays note (.hol-scope-note) —
+   12px radius, faint tint + 1px tinted border, no shadow, 10px 12px padding, 12.5px / 1.55 soft text —
+   tinted with each page's own indigo (Hora: --hora tokens, Choghadiya: app indigo) instead of the holiday green.
+   ══════════════════════════════════════════════════════════════════ */
+#page-hora .hacc-inner > .about-card,
+#page-choghadiya .hacc-inner > .about-card {
+  padding: 10px 12px; border-radius: 12px; box-shadow: none;
+  background: rgba(63,60,154,0.08); border: 1px solid rgba(63,60,154,0.22);
+}
+body.dark-mode #page-hora .hacc-inner > .about-card,
+body.dark-mode #page-choghadiya .hacc-inner > .about-card { background: rgba(185,182,245,0.08); border-color: rgba(185,182,245,0.24); }
+#page-hora .hacc-inner > .about-card { margin: 8px 0 4px; }
+#page-choghadiya .hacc-inner > .about-card { margin: 8px 0 4px; }
+
+/* text: note size and colour */
+#page-hora .hora-info .hacc-inner .about-card p,
+#page-choghadiya .chogh-info .hacc-inner .about-card p,
+#page-hora .hacc-inner .hora-info-list li,
+#page-choghadiya .hacc-inner .chogh-info-list li { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+#page-hora .hacc-inner .hora-info-list li + li,
+#page-choghadiya .hacc-inner .chogh-info-list li + li { margin-top: 6px; }
+#page-hora .hacc-inner .hora-info-list li::before,
+#page-choghadiya .hacc-inner .chogh-info-list li::before { top: 0.6em; width: 5px; height: 5px; }
+#page-hora .hora-info .hacc-inner .about-card p + .hora-info-list,
+#page-choghadiya .chogh-info .hacc-inner .about-card p + .chogh-info-list { margin-top: 8px; }
+#page-choghadiya .chogh-info .hacc-inner .about-card p + p { margin-top: 8px; }
+#page-choghadiya .chogh-info .hacc-inner .about-card p.chogh-info-sub { margin: 10px 0 4px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+#page-choghadiya .chogh-info .hacc-inner .about-card p.chogh-info-sub + .chogh-info-list { margin-top: 0; }
+/* work table: rows divided by the box's own tint, text at note size */
+#page-hora .hacc-inner .hora-table thead th { border-bottom-color: rgba(63,60,154,0.22); }
+#page-hora .hacc-inner .hora-table tbody th,
+#page-hora .hacc-inner .hora-table td { border-bottom-color: rgba(63,60,154,0.14); }
+#page-hora .hacc-inner .hora-table td { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+#page-hora .hacc-inner .hora-table tbody th { font-size: 12.5px; }
+body.dark-mode #page-hora .hacc-inner .hora-table thead th { border-bottom-color: rgba(185,182,245,0.24); }
+body.dark-mode #page-hora .hacc-inner .hora-table tbody th,
+body.dark-mode #page-hora .hacc-inner .hora-table td { border-bottom-color: rgba(185,182,245,0.14); }
+
+
+/* About Us, Account Settings, App Settings, Contact Us banners: title in the same font, size and weight as before
+   (app sans, 16px, 600 — white on the banner); page-specific line art drawn in the banner, same look as .ab-art. */
+.about-banner.ab-themed .ab-title.ab-title--plain { font-family: 'Figtree','Hind', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 0.01em; }
+.ab-art-own { position: absolute; inset: 0; z-index: 0; color: var(--brass); opacity: .34; pointer-events: none; }
+.ab-art-own svg { display: block; width: 100%; height: 100%; }
+
+/* ── Voice search: smooth answer reveal ──
+   The sheet is anchored to the bottom, so any sudden change in content height made it jump. Now the answer area grows
+   (grid rows 0fr → 1fr) while the card fades / slides down, and the examples shrink at the same time, so the sheet's
+   height changes in one smooth move. */
+.vs-answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); }
+.vs-answer.is-shown { grid-template-rows: 1fr; }
+.vs-ans-inner { min-height: 0; overflow: hidden; }
+.vs-card { opacity: 0; transform: translateY(-8px); }
+.vs-card.vs-card--in { animation: vsCardIn .32s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vsCardIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.vs-ex { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+.vs-ex.is-collapsed { grid-template-rows: 0fr; opacity: 0; }
+.vs-ex-inner { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .vs-answer, .vs-ex { transition: none; }
+  .vs-card, .vs-card.vs-card--in { animation: none; opacity: 1; transform: none; }
+}
+
+/* Voice search sheet: never taller than the visible screen. 92vh used the browser's largest viewport, so with the
+   address bar showing the sheet ran past the top. dvh follows what is visible; the overlay itself is sized to the
+   visual viewport by panchang.js (vsFitViewport) while the keyboard is open. */
+.vs-panel { max-height: calc(100% - 12px); }
+@supports (height: 100dvh) { .vs:not([style*="height"]) .vs-panel { max-height: calc(100dvh - 12px); } }
+.vs-panel { overscroll-behavior: contain; }
+
+/* Voice search sheet: exactly as wide as the home-page cards — the app column (max 480px) minus the 16px page
+   padding on each side — and centred, so it never runs past the screen edges or wider than the cards. */
+.vs-panel { width: calc(min(100vw, 480px) - 32px); max-width: none; box-sizing: border-box; }
+
+/* Vrat-Tyohar (home card + full page): the title always starts where it does in a normal two-line item (4.5px below the
+   date badge's top), so the first two lines stay level with the badge even when a long title wraps; extra lines go below.
+   (Centring the head on the badge broke as soon as the head grew past the badge's 48px.) */
+.vrat-head { justify-content: flex-start; padding-top: 4.5px; }
+
+/* Photo crop: the circle shrinks on narrow phones instead of overflowing the popup (JS reads its real size). */
+.crop-viewport { width: min(260px, 100%); height: auto; aspect-ratio: 1 / 1; }
+/* Founder / Grievance Officer photo missing: show initials in the same circle instead of a broken image. */
+.dev-photo.no-photo, .contact-email-icon.no-photo { display: flex; align-items: center; justify-content: center; }
+.dev-photo.no-photo::after, .contact-email-icon.no-photo::after {
+  content: attr(data-initials); font-family: var(--serif); font-weight: 600; color: #fff; letter-spacing: .02em;
+}
+.dev-photo.no-photo { background: linear-gradient(160deg, var(--hero-b), var(--indigo)); }
+.dev-photo.no-photo::after { font-size: 30px; }
+.contact-email-icon.no-photo { background: linear-gradient(135deg, var(--hero-b), var(--indigo)); }
+.contact-email-icon.no-photo::after { font-size: 16px; }
+
+/* Calendar, dark mode: Amavasya keeps its "inverted" look — light mode is white text with a dark outline + glow on a
+   light box, so dark mode flips it: titanium-black text with a light outline + glow on the dark box (selected box too). */
+body.dark-mode .pch-cal-tithi.is-amavasya,
+body.dark-mode .pch-cal-cell.is-sel .pch-cal-tithi.is-amavasya {
+  color: #2F3033;                                   /* titanium black */
+  -webkit-text-stroke: 0.6px #ECEAF8;
+  text-shadow: 0 0 3px #ECEAF8, 0 0 6px rgba(236,234,250,.85);
+}
+
+/* Calendar, dark mode: the Amavasya moon matches its tithi text — a titanium-black disc with only a soft light glow
+   (no light ring), on the normal and the selected box alike. */
+body.dark-mode .pch-cal-moon.is-amavasya {
+  background: radial-gradient(circle at 36% 32%, #55575C 0%, #3A3B3F 40%, #2F3033 70%, #232427 100%);
+  box-shadow: 0 0 4px 1px rgba(236,234,248,.75);   /* soft light glow only, no ring */
+}
+body.dark-mode .pch-cal-cell.is-sel .pch-cal-moon.is-amavasya {
+  box-shadow: 0 0 5px 1px rgba(236,234,248,.8);   /* selected box: glow only, no white ring */
+}
+
+/* Calendar Purnima / Amavasya moon: always the full 11px a single-digit date gets, two-digit dates too.
+   The moon's column is never narrower than 3px gap + 11px moon; when a cell is too narrow for that, only the
+   date number moves left as much as needed (it stays centred whenever there is room). The moon never moves up.
+   max-width is only a last resort for extreme text sizes. */
+.pch-cal-num.has-moon { grid-template-columns: minmax(0, 1fr) auto minmax(14px, 1fr); }
+.pch-cal-moon { width: 11px; max-width: calc(100% - 3px); }
+
+/* Calendar date box: tithi, nakshatra and vrat-tyohar text one step larger (9 → 10px, 8.5 → 9.5px) for easier reading. */
+.pch-cal-tithi { font-size: 10px; }
+.pch-cal-grid.is-detailed .pch-cal-nak { font-size: 9.5px; }
+.pch-cal-grid.is-detailed .pch-cal-fest { font-size: 9.5px; }
+
