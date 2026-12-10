@@ -31,7 +31,7 @@
     font-family: 'Figtree','Hind', sans-serif;
     background: var(--bg);
     color: var(--ink);
-    min-height: 100vh;
+    min-height: 100vh; min-height: 100dvh;
     max-width: 480px;
     margin: 0 auto;
     position: relative;
@@ -76,7 +76,7 @@
   .header-avatar {
     width: 38px; height: 38px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; flex-shrink: 0;
+ flex-shrink: 0;
     overflow: hidden;}
   .header-avatar svg { fill: none;}
   .pages { padding-top: var(--nav-h); }
@@ -94,7 +94,7 @@
     position: absolute; top: 18px; left: 18px;
     border-radius: 50%; width: 38px; height: 38px;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);}
+ backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);}
   .profile-back svg { width: 20px; height: 20px;}
   .about-section-title { color: var(--ink);}
   .about-card {
@@ -163,7 +163,6 @@
   .hol-filter-btn {
     font-size: 11.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
     border: 1px solid var(--border); background: rgba(255,255,255,0.55); color: var(--ink-soft);
-    cursor: pointer;
   }
   .hol-filter-btn.active { background: #2E7D6B; border-color: #2E7D6B; color: #fff; }
   /* theme-switch (choghadiya day/night) */
@@ -186,7 +185,7 @@
     max-width: 400px; width: 100%;
     padding: 22px 20px 20px;
     box-shadow: 0 16px 48px rgba(0,0,0,0.28);
-    max-height: calc(100vh - 32px);
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
     overflow-y: auto;}
   .profile-modal-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -200,7 +199,7 @@
     width: 34px; height: 34px; border-radius: 50%;
     border: 1px solid var(--border); background: rgba(26,16,8,0.04);
     font-size: 22px; line-height: 1; color: var(--ink-soft);
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
+ display: flex; align-items: center; justify-content: center;
   }
   .profile-photo-block {
     display: flex; flex-direction: row; align-items: center;
@@ -212,7 +211,7 @@
     border: 2px dashed var(--border);
     background: linear-gradient(135deg, var(--indigo-pale), var(--bg-deep));
     display: flex; align-items: center; justify-content: center;
-    overflow: hidden; cursor: pointer; position: relative;
+    overflow: hidden; position: relative;
   }
   .profile-photo-preview.has-photo {
     border-style: solid; border-color: var(--indigo);
@@ -244,7 +243,6 @@
   .profile-check-row {
     display: flex; align-items: flex-start; gap: 8px;
     font-size: 12px; color: var(--ink-soft); margin-top: 8px; line-height: 1.4;
-    cursor: pointer;
   }
   .profile-check-row input { margin-top: 2px; flex-shrink: 0; }
   .profile-error {
@@ -256,16 +254,13 @@
   .profile-btn-primary, .profile-btn-secondary {
     flex: 1; padding: 11px 12px;
     font-family: 'Figtree','Hind', sans-serif; font-size: 13.5px; font-weight: 600;
-    cursor: pointer; transition: background 0.15s, border-color 0.15s;}
+ transition: background 0.15s, border-color 0.15s;}
   .profile-btn-primary {
     border: none; color: #fff;}
-  .profile-btn-primary:hover { filter: brightness(1.05); }
   .profile-btn-secondary {
     border: 1px solid var(--border); background: transparent; color: var(--ink);
   }
-  .profile-btn-secondary:hover { background: var(--indigo-pale); border-color: var(--indigo); }
   .profile-btn-danger { color: #B23A2E; border-color: rgba(178,58,46,0.35); }
-  .profile-btn-danger:hover { background: rgba(178,58,46,0.08); }
 
   /* Crop modal */
   .profile-crop-card { max-width: 420px; }
@@ -280,10 +275,8 @@
     position: relative;
     background: #1a1008;
     touch-action: none;
-    cursor: grab;
     box-shadow: 0 0 0 2px var(--border), 0 8px 24px rgba(0,0,0,0.18);
   }
-  .crop-viewport:active { cursor: grabbing; }
   .crop-viewport img {
     position: absolute;
     top: 50%; left: 50%;
@@ -420,8 +413,6 @@ body::after { display: none; }
    SETTINGS MENU, SETTINGS PAGES AND DARK MODE (ported from SP14)
    ═══════════════════════════════════════════════════════════════ */
 .header-actions { display: flex; gap: 8px; align-items: center; position: relative; }
-.header-logo { cursor: pointer; }
-.header-logo:hover .samaj { color: #F0D9A4; }
 .header-avatar { position: relative; }
 
 .settings-menu {
@@ -436,11 +427,9 @@ body::after { display: none; }
 .settings-item {
   display: flex; align-items: center; gap: 13px; width: 100%;
   padding: 13px 18px; font-size: 14px; font-weight: 500; text-align: left;
-  color: var(--ink); cursor: pointer; transition: background 0.15s;
+  color: var(--ink); transition: background 0.15s;
   border: none; background: none; font-family: 'Figtree','Hind', sans-serif;
 }
-.settings-item:hover { background: var(--indigo-pale); color: var(--indigo); }
-.settings-item:hover svg { stroke: var(--indigo); }
 .settings-item + .settings-item { border-top: 1px solid var(--border); }
 .settings-item svg { width: 18px; height: 18px; stroke: var(--ink-soft); flex-shrink: 0; }
 
@@ -461,7 +450,7 @@ body::after { display: none; }
 .switch { position: relative; display: inline-block; width: 51px; height: 31px; flex-shrink: 0; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch-track {
-  position: absolute; cursor: pointer; inset: 0;
+  position: absolute; inset: 0;
   background: var(--bg-deep); border: 1px solid var(--border);
   border-radius: 999px; transition: background 0.25s ease, border-color 0.25s ease;
 }
@@ -484,14 +473,12 @@ body::after { display: none; }
 }
 .help-textarea:focus { border-color: var(--indigo); }
 .help-submit-btn {
-  margin-top: 14px; width: 100%; color: #fff; border: none; border-radius: 14px; padding: 14px; cursor: pointer;
+  margin-top: 14px; width: 100%; color: #fff; border: none; border-radius: 14px; padding: 14px;
   font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 14.5px;
   background: linear-gradient(160deg, var(--hero-b), var(--indigo));
   box-shadow: 0 14px 26px -14px rgba(54,49,140,0.8);
   transition: transform 0.15s, opacity 0.15s;
 }
-.help-submit-btn:hover { opacity: 0.92; }
-.help-submit-btn:active { transform: scale(0.98); }
 .help-note, .copy-email-note { margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); text-align: center; min-height: 16px; }
 .help-note.success, .copy-email-note.success { color: #2E7D32; font-weight: 600; }
 .contact-email-card {
@@ -510,11 +497,9 @@ body::after { display: none; }
 .copy-email-btn, .outline-btn {
   margin-top: 12px; width: 100%; background: none; color: var(--indigo);
   font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 13.5px;
-  border: 1.5px solid var(--indigo); border-radius: 14px; padding: 12px; cursor: pointer;
+  border: 1.5px solid var(--indigo); border-radius: 14px; padding: 12px;
   transition: background 0.15s, color 0.15s, transform 0.15s;
 }
-.copy-email-btn:hover, .outline-btn:hover { background: var(--indigo); color: #fff; }
-.copy-email-btn:active, .outline-btn:active { transform: scale(0.98); }
 .download-data-card {
   background: var(--indigo-pale); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 20px;
@@ -524,13 +509,10 @@ body::after { display: none; }
 .data-request-btn {
   margin-top: 16px; width: 100%; background: none; color: #C62828;
   font-family: 'Figtree','Hind', sans-serif; font-weight: 600; font-size: 14.5px;
-  border: 1.5px solid #C62828; border-radius: 14px; padding: 13px; cursor: pointer;
+  border: 1.5px solid #C62828; border-radius: 14px; padding: 13px;
   transition: background 0.15s, color 0.15s, transform 0.15s;
 }
-.data-request-btn:hover { background: #C62828; color: #fff; }
-.data-request-btn:active { transform: scale(0.98); }
 body.dark-mode .data-request-btn { color: #F2928F; border-color: #E5736F; }
-body.dark-mode .data-request-btn:hover { background: #C62828; color: #fff; }
 
 /* ─── DARK MODE ─── */
 body.dark-mode {
@@ -584,7 +566,7 @@ body.dark-mode .about-footer a { color: #B9B6F5 !important; }
    Tappable Panchang containers + element detail (timeline) page
    ══════════════════════════════════════════════════════════════════ */
 .pch-item.pch-tap {
-  position: relative; cursor: pointer;
+  position: relative;
   padding: 6px 8px; margin: -6px -8px; border-radius: 12px;
   transition: background .15s; -webkit-tap-highlight-color: transparent;
 }
@@ -594,7 +576,6 @@ body.dark-mode .about-footer a { color: #B9B6F5 !important; }
 }
 .pch-item.pch-tap:active { background: var(--indigo-pale); }
 .pch-item.pch-tap:focus-visible { outline: 2px solid var(--indigo); outline-offset: 0; }
-@media (hover: hover) { .pch-item.pch-tap:hover { background: var(--indigo-pale); } }
 
 #page-element-detail {
   --eld-dash: rgba(93,96,121,.45);
@@ -691,7 +672,7 @@ body.dark-mode #page-element-detail {
 /* element detail: inline error state with retry */
 .eld-error { padding: 18px 8px; text-align: center; font-size: 14px; color: var(--ink-soft); }
 .eld-error button {
-  margin-top: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  margin-top: 12px; font: inherit; font-size: 14px; font-weight: 600;
   padding: 9px 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
 }
 
@@ -699,7 +680,6 @@ body.dark-mode #page-element-detail {
 .about-footer-lotus { display:block; width:180px; height:16px; margin:0 auto 18px; }   /* lotus divider (SVG from images/art.js) */
 .about-footer-lotus svg { display:block; width:100%; height:100%; }
 .about-footer a { font-weight:600; text-decoration:none; }
-.about-footer a:hover { text-decoration:underline; }
 .dev-info .dev-by { font-size: 12px; opacity: 0.85; }
 .dev-info .dev-company { font-size: 14px; color: var(--ink); }
 .dev-info .dev-email-line { font-size: 12px; opacity: 0.95; }
@@ -799,16 +779,16 @@ body.dark-mode .pchb-hole { fill: #28284a; }
 /* ── Panchang Calendar (Phase 1) ── */
 .pch-cal-card { padding:14px 10px 12px; max-width:100%; overflow:hidden; }
 .pch-cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
-.pch-cal-nav { width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--indigo-pale); color:var(--indigo); font-size:22px; line-height:1; cursor:pointer; }
-.pch-cal-nav:disabled { opacity:.3; cursor:default; }
+.pch-cal-nav { width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--indigo-pale); color:var(--indigo); font-size:22px; line-height:1; }
+.pch-cal-nav:disabled { opacity:.3; }
 .pch-cal-title { text-align:center; min-width:0; }
 .pch-cal-month { font:600 18px var(--serif); color:var(--ink); }
 .pch-cal-sub { font-size:11.5px; color:var(--ink-soft); margin-top:2px; }
 .pch-cal-dow, .pch-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
 .pch-cal-dow span { text-align:center; font-size:11px; font-weight:700; color:var(--ink-soft); padding:4px 0; }
 .pch-cal-dow span:first-child { color:#C0392B; }
-.pch-cal-cell { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:54px; padding:4px 1px; border-radius:12px; border:1.5px solid transparent; background:transparent; color:var(--ink); cursor:pointer; font-family:'Figtree','Hind',sans-serif; }
-.pch-cal-empty { cursor:default; pointer-events:none; }
+.pch-cal-cell { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:54px; padding:4px 1px; border-radius:12px; border:1.5px solid transparent; background:transparent; color:var(--ink); font-family:'Figtree','Hind',sans-serif; }
+.pch-cal-empty { pointer-events:none; }
 .pch-cal-num { font-size:16px; font-weight:700; line-height:1.1; }
 .pch-cal-tithi { max-width:100%; font-size:9px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .pch-cal-paksha { max-width:100%; font-size:8px; line-height:1.2; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -890,23 +870,19 @@ body.dark-mode .pch-cal-dow span.is-sel:first-child { color:#FF8A7A; }
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
   padding: 6px 8px 6px 12px; border-radius: 999px; border: 1px solid transparent;
   font-family: 'Figtree','Hind', sans-serif; font-size: 12px; font-weight: 700;
-  line-height: 1.2; white-space: nowrap; cursor: pointer;
+  line-height: 1.2; white-space: nowrap;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .sec-more-btn svg { width: 13px; height: 13px; }
 .sec-more-btn--indigo { background: var(--indigo-pale); color: var(--indigo); border-color: rgba(0,0,0,0.04); }
-.sec-more-btn--indigo:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
 .sec-more-btn--green { background: rgba(46,125,107,0.10); color: #2E7D6B; }
-.sec-more-btn--green:hover { background: #2E7D6B; color: #fff; border-color: #2E7D6B; }
 body.dark-mode .sec-more-btn--indigo { color: #B9B6F5; }
-body.dark-mode .sec-more-btn--indigo:hover { color: #fff; }
 body.dark-mode .sec-more-btn--green { color: #7FD6BE; }
-body.dark-mode .sec-more-btn--green:hover { color: #fff; }
 
 
 /* Date / time / place card */
 .pch-cal-card { scroll-margin-top: 12px; }
-.pch-cal-time-input { cursor:pointer; min-width:110px; }
+.pch-cal-time-input { min-width:110px; }
 .pch-cal-time-input::-webkit-calendar-picker-indicator { display:none; -webkit-appearance:none; }
 
 /* सूर्योदय / अभी buttons sit on the time row, right side */
@@ -955,8 +931,7 @@ body.dark-mode .pch-mdate-label { color: #6FD09A; }
 .pch-gt-time { white-space: nowrap; }
 .pch-gt-note { padding: 0 0 10px; font-size: 11.5px; line-height: 1.4; color: var(--ink-soft); text-align: center; }
 .pch-gt-note:empty { display: none; }
-.pch-gt-change { flex-shrink: 0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--indigo); background: var(--indigo-pale); border: 1px solid var(--indigo); border-radius: 999px; padding: 7px 16px; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
-.pch-gt-change:active { transform: scale(.96); }
+.pch-gt-change { flex-shrink: 0; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; color: var(--indigo); background: var(--indigo-pale); border: 1px solid var(--indigo); border-radius: 999px; padding: 7px 16px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 400px) {
   .pch-gt { padding: 0 10px; }
   .pch-gt-row { gap: 9px; }
@@ -971,19 +946,19 @@ body.dark-mode .pch-mdate-label { color: #6FD09A; }
 }
 
 /* ── Change Location & Time: popup (same look as the profile popup) ── */
-#pch-location-section.is-popup {
+#pch-location-section:is(.is-popup, .sp-pop-closing) {
   position: fixed; inset: 0; z-index: 10000; margin: 0; padding: 16px;
   background: rgba(20, 15, 10, 0.55);
   display: flex; align-items: center; justify-content: center; overflow-y: auto;
 }
-#pch-location-section.is-popup .pch-loc-sheet {
-  position: relative; width: 100%; max-width: 400px; max-height: calc(100vh - 32px); overflow-y: auto;
+#pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-sheet {
+  position: relative; width: 100%; max-width: 400px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto;
   background: var(--surface); color: var(--ink); border-radius: 24px; padding: 22px 20px 20px;
   box-shadow: 0 16px 48px rgba(0,0,0,0.28);
 }
-#pch-location-section.is-popup .pch-loc-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 34px; margin-bottom: 12px; }
-#pch-location-section.is-popup .about-section-title { margin: 0; text-align: center; font-size: 18px; font-weight: 700; padding: 0 40px; }
-#pch-location-section.is-popup .about-card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-head { position: relative; display: flex; align-items: center; justify-content: center; min-height: 34px; margin-bottom: 12px; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .about-section-title { margin: 0; text-align: center; font-size: 18px; font-weight: 700; padding: 0 40px; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .about-card { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
 
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1003,19 +978,17 @@ body.dark-mode .pch-mdate-label { color: #6FD09A; }
 /* toggle buttons (GPS · आज · अभी · सूर्योदय) */
 .lm-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 44px; padding: 0 14px; border-radius: 14px; cursor: pointer;
+  min-height: 44px; padding: 0 14px; border-radius: 14px;
   border: 1.5px solid var(--border); background: var(--surface); color: var(--ink);
   font-family: 'Figtree','Hind',sans-serif; font-size: 13.5px; font-weight: 600;
   transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
   -webkit-tap-highlight-color: transparent;
 }
-.lm-btn:hover { background: var(--indigo-pale); border-color: var(--indigo); }
 .lm-btn:focus-visible, .lm-input:focus-visible, .lm-ok:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 .lm-btn.is-active, .lm-btn[aria-pressed="true"] {
   background: var(--indigo-pale); border-color: var(--indigo); color: var(--indigo); font-weight: 700;
   box-shadow: inset 0 0 0 1px var(--indigo);
 }
-.lm-btn.is-busy { cursor: progress; }
 .lm-btn.is-busy .lm-btn-ico { animation: lmPulse 0.9s ease-in-out infinite; }
 @keyframes lmPulse { 50% { opacity: .3; transform: scale(.85); } }
 .lm-btn-ico { width: 18px; height: 18px; flex-shrink: 0; }
@@ -1035,11 +1008,11 @@ body.dark-mode .pch-mdate-label { color: #6FD09A; }
 .lm-input {
   flex: 1 1 0; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 8px 0 10px; border-radius: 14px;
   border: 1.5px solid var(--border); background: var(--bg); color: var(--ink);
-  font-family: 'Figtree','Hind',sans-serif; font-size: 14px; font-weight: 600; cursor: pointer;
+  font-family: 'Figtree','Hind',sans-serif; font-size: 14px; font-weight: 600;
   transition: background .15s, border-color .15s, box-shadow .15s;
 }
 .lm-input.is-active { background: var(--indigo-pale); border-color: var(--indigo); box-shadow: inset 0 0 0 1px var(--indigo); color: var(--indigo); }
-.lm-input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; }
+.lm-input::-webkit-calendar-picker-indicator { opacity: .65; }
 
 /* manual search box: icon · text · (✓ once a place is chosen) */
 .lm-search {
@@ -1063,29 +1036,27 @@ body.dark-mode .pch-mdate-label { color: #6FD09A; }
 /* search results — inline list, so nothing gets clipped inside the scrolling popup */
 .lm-results { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 208px; overflow-y: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .lm-results[hidden] { display: none; }
-.lm-res { padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.lm-res { padding: 9px 10px; border-radius: 10px; }
 .lm-res + .lm-res { margin-top: 1px; }
-.lm-res:hover, .lm-res.is-hot { background: var(--indigo-pale); }
+.lm-res.is-hot { background: var(--indigo-pale); }
 .lm-res-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.3; }
 .lm-res-sub { margin-top: 1px; font-size: 12px; color: var(--ink-soft); line-height: 1.35; }
-.lm-res-note { padding: 10px; font-size: 13px; color: var(--ink-soft); cursor: default; }
-.lm-res-note:hover { background: transparent; }
+.lm-res-note { padding: 10px; font-size: 13px; color: var(--ink-soft); }
 
 .lm-status { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
 .lm-status:empty { display: none; }
 
 .lm-actions { display: flex; justify-content: center; padding-top: 16px; border-top: 1px solid var(--border); }
 .lm-ok {
-  min-width: 150px; min-height: 46px; padding: 0 36px; border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+  min-width: 150px; min-height: 46px; padding: 0 36px; border: 0; border-radius: 14px; color: #fff;
   font-family: 'Figtree','Hind',sans-serif; font-size: 15px; font-weight: 700; letter-spacing: .02em;
   background: linear-gradient(160deg, var(--hero-b), var(--indigo));
   box-shadow: 0 14px 26px -14px rgba(54,49,140,0.8); transition: filter .15s, opacity .15s;
 }
-.lm-ok:hover { filter: brightness(1.06); }
-.lm-ok:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; filter: none; }
+.lm-ok:disabled { opacity: .45; box-shadow: none; filter: none; }
 
 /* first open with no place yet (inline, not popup): only the place part is relevant */
-#pch-location-section:not(.is-popup) .lm-sec-hide-inline { display: none; }
+#pch-location-section:not(.is-popup):not(.sp-pop-closing) .lm-sec-hide-inline { display: none; }
 
 body.dark-mode .lm-btn.is-active, body.dark-mode .lm-btn[aria-pressed="true"],
 body.dark-mode .lm-input.is-active, body.dark-mode .lm-search.is-selected #lm-search-input,
@@ -1110,10 +1081,10 @@ body.dark-mode .lm-search.is-selected .lm-search-ico, body.dark-mode .lm-search-
 
 /* picker title: underlined, no × (outside tap / Esc cancel) */
 #pch-location-section #lm-title { text-decoration: none; }
-#pch-location-section.is-popup #lm-title { padding: 0; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) #lm-title { padding: 0; }
 
 /* a little more air between the title and the first part */
-#pch-location-section.is-popup .pch-loc-head { margin-bottom: 20px; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-head { margin-bottom: 20px; }
 
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1123,7 +1094,7 @@ body.dark-mode .lm-search.is-selected .lm-search-ico, body.dark-mode .lm-search-
    buttons) switches to light-on-dark automatically, in both light and dark app themes.
    ══════════════════════════════════════════════════════════════════ */
 .profile-modal,
-#pch-location-section.is-popup {
+#pch-location-section:is(.is-popup, .sp-pop-closing) {
   inset: 0;                                /* full screen: overlay + blur also cover the top bar */
   margin: 0 !important;                    /* the Panchang page's 20px top gap rule must not push the overlay down */
   background: rgba(4, 4, 10, 0.46);
@@ -1134,7 +1105,7 @@ body.dark-mode .lm-search.is-selected .lm-search-ico, body.dark-mode .lm-search-
 }
 body .profile-modal-card,
 body.dark-mode .profile-modal-card,
-#pch-location-section.is-popup .pch-loc-sheet {
+#pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-sheet {
   --ink: #F4F3FC;
   --ink-soft: rgba(236, 234, 250, 0.68);
   --border: rgba(255, 255, 255, 0.14);
@@ -1147,7 +1118,7 @@ body.dark-mode .profile-modal-card,
   background: linear-gradient(155deg, rgba(34, 34, 48, 0.62), rgba(8, 8, 14, 0.78)) !important;
   -webkit-backdrop-filter: blur(12px) saturate(130%);
   backdrop-filter: blur(12px) saturate(130%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
   overscroll-behavior: contain;
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -1155,25 +1126,24 @@ body.dark-mode .profile-modal-card,
 }
 .profile-modal-card .profile-input,
 .profile-modal-card .lm-input,
-#pch-location-section.is-popup .lm-input,
-#pch-location-section.is-popup #lm-search-input { color-scheme: dark; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-input,
+#pch-location-section:is(.is-popup, .sp-pop-closing) #lm-search-input { color-scheme: dark; }
 .profile-modal-card .profile-input::placeholder,
-#pch-location-section.is-popup #lm-search-input::placeholder { color: rgba(236, 234, 250, 0.5); }
+#pch-location-section:is(.is-popup, .sp-pop-closing) #lm-search-input::placeholder { color: rgba(236, 234, 250, 0.5); }
 .profile-modal-card .profile-modal-close { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: var(--ink-soft); }
 .profile-modal-card .profile-btn-danger { color: #F2928F; border-color: rgba(242, 146, 143, 0.4); }
-.profile-modal-card .profile-btn-danger:hover { background: rgba(242, 146, 143, 0.12); }
 .profile-modal-card .profile-error { color: #F2928F; }
 /* active chips / picked values: lighter accent text for contrast on glass */
-#pch-location-section.is-popup .lm-btn.is-active, #pch-location-section.is-popup .lm-btn[aria-pressed="true"],
-#pch-location-section.is-popup .lm-input.is-active,
-#pch-location-section.is-popup .lm-search.is-selected #lm-search-input,
-#pch-location-section.is-popup .lm-search.is-selected .lm-search-ico,
-#pch-location-section.is-popup .lm-search-tick { color: #C9C6FA; }
-#pch-location-section.is-popup .lm-results { background: rgba(16, 16, 26, 0.96); }
-#pch-location-section.is-popup .lm-search { background: var(--bg); }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-btn.is-active, #pch-location-section:is(.is-popup, .sp-pop-closing) .lm-btn[aria-pressed="true"],
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-input.is-active,
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-search.is-selected #lm-search-input,
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-search.is-selected .lm-search-ico,
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-search-tick { color: #C9C6FA; }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-results { background: rgba(16, 16, 26, 0.96); }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .lm-search { background: var(--bg); }
 @keyframes glassFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gpsRise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .profile-modal, #pch-location-section.is-popup { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .profile-modal, #pch-location-section:is(.is-popup, .sp-pop-closing) { animation: none; } }
 
 
 /* Calendar: Purnima / Amavasya moon icon to the right of the date number (number stays centred).
@@ -1214,7 +1184,7 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
   background: linear-gradient(155deg, rgba(34, 34, 48, 0.95), rgba(8, 8, 14, 0.98)); color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 20px;
   box-shadow: 0 18px 40px -12px rgba(0,0,0,.55);
-  opacity: 0; visibility: hidden; pointer-events: none; cursor: default;
+  opacity: 0; visibility: hidden; pointer-events: none;
   overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   transform: translate(-50%, 24px);
   transition: opacity .25s ease, transform .3s cubic-bezier(.2,.9,.3,1.1), visibility 0s linear .3s;
@@ -1234,7 +1204,6 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
 @media (prefers-reduced-motion: reduce) { #pch-toast, #pch-toast.on { transition: none; } }
 
 /* New-Year events: click to show details */
-.vrat-has-meta { cursor: pointer; }
 .vrat-meta { display: none; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--indigo-pale); font-size: 12px; line-height: 1.5; color: var(--ink); }
 .vrat-has-meta.open .vrat-meta { display: block; }
 .vrat-meta-note { margin-top: 4px; font-weight: 600; color: var(--ink-soft); }
@@ -1249,7 +1218,7 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
 .dev-social { display: flex; gap: 24px; margin-top: 14px; }
 .dev-social a { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--ink-soft); transition: color .15s, border-color .15s, background .15s, transform .15s; }
 .dev-social a svg { width: 17px; height: 17px; }
-.dev-social a:hover, .dev-social a:focus-visible { color: var(--indigo); border-color: var(--brass); background: var(--indigo-pale); transform: translateY(-1px); }
+.dev-social a:focus-visible { color: var(--indigo); border-color: var(--brass); background: var(--indigo-pale); transform: translateY(-1px); }
 /* Company information (below Founder) */
 .dev-company { position: relative; padding-top: 22px; text-align: center; }
 .dev-company::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, var(--brass) 50%, transparent); opacity: .7; }
@@ -1266,7 +1235,7 @@ body.dark-mode .pch-cal-moon.is-amavasya { background: radial-gradient(circle at
 .dev-company-label { font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
 .dev-company-value { margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .dev-company-value a { color: var(--indigo); font-weight: 400; text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s, color .15s; }
-.dev-company-value a:hover, .dev-company-value a:focus-visible { border-bottom-color: currentColor; }
+.dev-company-value a:focus-visible { border-bottom-color: currentColor; }
 body.dark-mode .dev-company-value a { color: #B9B6F5; }
 @media (max-width: 420px) {
   .dev-name { font-size: 20px; }
@@ -1318,13 +1287,10 @@ body.dark-mode .settings-header .sh-title { color: #B9B6F5; }
 
 /* Icon-only actions: no box, just a properly sized icon (tap area kept) */
 .icon-action-btn,
-.icon-action-btn:hover,
 .icon-action-btn:active {
   background: none; border: none; box-shadow: none; border-radius: 0;
   width: 44px; height: 44px; color: var(--indigo);
 }
-.icon-action-btn:hover { color: var(--brass); }
-.icon-action-btn:active { transform: scale(0.92); }
 .icon-action-btn svg { width: 28px; height: 28px; }
 
 /* Grievance Officer: founder photo inside the existing icon box (same size and shape) */
@@ -1359,7 +1325,6 @@ body.dark-mode .settings-header .sh-title { color: #B9B6F5; }
 :root { --maroon: #7B1E34; --maroon-solid: #7B1E34; --maroon-deep: #5A1224; --maroon-pale: #F8EBEE; --maroon-line: rgba(123,30,52,0.25); }
 body.dark-mode { --maroon: #E58AA0; --maroon-solid: #9C2F4B; --maroon-deep: #6E1C32; --maroon-pale: rgba(229,138,160,0.14); --maroon-line: rgba(229,138,160,0.34); }
 .sec-more-btn--saffron { background: var(--saffron-pale); color: var(--saffron); border-color: rgba(0,0,0,0.04); }
-.sec-more-btn--saffron:hover { background: var(--saffron-solid); color: #fff; border-color: var(--saffron-solid); }
 #page-hora .about-banner { background: linear-gradient(170deg, var(--hora-deep) 0%, var(--hero-b) 100%); }
 .pch-hora-card { padding-top: 6px; padding-bottom: 6px; }   /* border: the default .about-card one, as on the Kaal card */
 .pch-hora-row { padding: 11px 0; border-bottom: 1px solid var(--border); }
@@ -1500,9 +1465,9 @@ body.dark-mode .pch-chogh-row.is-live.is-neutral { background: rgba(211,166,80,0
 .lm-consent-inner { min-height: 0; overflow: hidden; }
 .lm-consent-box {
   position: relative; display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 13px 14px;
-  border: 1px solid var(--border); border-radius: 14px; background: var(--indigo-pale); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--indigo-pale);
 }
-.lm-consent-box input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; left: 14px; top: 13px; cursor: pointer; }
+.lm-consent-box input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; left: 14px; top: 13px; }
 .lm-consent-tick {
   flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; box-sizing: border-box;
   border: 2px solid var(--indigo); background: transparent; display: flex; align-items: center; justify-content: center;
@@ -1548,16 +1513,15 @@ body.dark-mode .pch-chogh-row.is-live.is-neutral { background: rgba(211,166,80,0
 .pch-info-msg { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink); }
 .pch-info-msg strong { font-weight: 800; }
 .pch-info-ok {
-  display: block; width: auto; min-width: 96px; min-height: 42px; margin: 14px auto 0; padding: 8px 28px; border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+  display: block; width: auto; min-width: 96px; min-height: 42px; margin: 14px auto 0; padding: 8px 28px; border: 0; border-radius: 14px; color: #fff;
   font: inherit; font-size: 14.5px; font-weight: 600; line-height: 1.4;
   background: linear-gradient(160deg, var(--hero-b), var(--indigo));
   box-shadow: 0 14px 26px -14px rgba(54,49,140,.8);
 }
-.pch-info-ok:hover { filter: brightness(1.06); }
 .pch-info-ok:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
 /* the live copy of the Change button, placed over the real one by JS */
 .pch-info-spot {
-  position: fixed; z-index: 2; display: none; margin: 0; cursor: pointer; white-space: nowrap;
+  position: fixed; z-index: 2; display: none; margin: 0; white-space: nowrap;
   font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; padding: 7px 16px; border-radius: 999px;
   color: var(--indigo); background: var(--surface); border: 1px solid var(--indigo);
   box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55);
@@ -1874,7 +1838,7 @@ body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
 /* GPS / mic consent cards: title line, then [consent text | switch] (same text whether the switch is on or off). The switch alone gives consent. */
 .gps-consent-line { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
 .gps-consent-line > .switch { flex-shrink: 0; }
-.gps-consent-text { cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* tapping the text flips the switch too (label for it) */
+.gps-consent-text { -webkit-tap-highlight-color: transparent; }   /* tapping the text flips the switch too (label for it) */
 .gps-consent-text { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
 
 /* Consent line: the switch is aligned to the top of the text, level with its first line. */
@@ -1901,7 +1865,6 @@ body.dark-mode #gps-consent-note.is-error { color: #F2928F; }
 /* About Us: credits card */
 .credits-card p { font-size: 12.5px; line-height: 1.65; }
 .credits-card a { color: var(--indigo); font-weight: 600; text-decoration: none; }
-.credits-card a:hover { text-decoration: underline; }
 body.dark-mode .credits-card a { color: #B9B6F5; }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -1910,7 +1873,7 @@ body.dark-mode .credits-card a { color: #B9B6F5; }
    Reuses the page's section / card, the OK button (.lm-ok) and the busy overlay's sun, orbit and bar.
    ══════════════════════════════════════════════════════════════════ */
 body.pch-offline #pch-content, body.pch-offline #pch-busy, body.pch-offline #pch-gps-loading { display: none !important; }
-body.pch-offline .header-settings-btn, body.pch-offline .header-voice-btn { opacity: .45; pointer-events: none; cursor: not-allowed; }
+body.pch-offline .header-settings-btn, body.pch-offline .header-voice-btn { opacity: .45; pointer-events: none; }
 .pch-off[hidden] { display: none; }
 #page-panchang .pch-off { margin-top: 20px; }
 .pch-off-card { text-align: center; padding: 26px 20px 20px; }
@@ -1986,16 +1949,15 @@ body.dark-mode .hol-scope-note { background: rgba(127,214,190,0.08); border-colo
 body.vs-lock { overflow: hidden; }
 .vs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .vs-head-title { font-size: 17px; font-weight: 700; color: var(--indigo); }
-.vs-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg, rgba(0,0,0,0.05)); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.vs-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg, rgba(0,0,0,0.05)); color: var(--ink); font-size: 22px; line-height: 1; }
 .vs-mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0 10px; }
 .vs-mic-wrap[hidden] { display: none; }
 .vs-mic {
-  width: 76px; height: 76px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
+  width: 76px; height: 76px; border-radius: 50%; border: 0; position: relative;
   background: var(--indigo); color: #fff; display: flex; align-items: center; justify-content: center;
   box-shadow: 0 6px 18px rgba(63,60,154,0.35); transition: transform .15s;
 }
 .vs-mic svg { width: 34px; height: 34px; stroke: #fff; }
-.vs-mic:active { transform: scale(0.96); }
 .vs-mic.is-listening { background: #C0392B; box-shadow: 0 0 0 0 rgba(192,57,43,0.5); animation: vsPulse 1.2s infinite; }
 @keyframes vsPulse { 0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.45); } 70% { box-shadow: 0 0 0 18px rgba(192,57,43,0); } 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); } }
 @media (prefers-reduced-motion: reduce) { .vs-mic.is-listening { animation: none; } .vs-panel { transition: none; } }
@@ -2003,7 +1965,7 @@ body.vs-lock { overflow: hidden; }
 .vs-form { display: flex; gap: 8px; }
 .vs-input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg, #fff); color: var(--ink); }
 .vs-input:focus { outline: 2px solid var(--indigo); outline-offset: 1px; }
-.vs-send { font: inherit; font-weight: 700; font-size: 14px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--indigo); color: #fff; cursor: pointer; }
+.vs-send { font: inherit; font-weight: 700; font-size: 14px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--indigo); color: #fff; }
 .vs-status { min-height: 18px; font-size: 12.5px; color: var(--ink-soft); margin: 6px 2px 2px; }
 .vs-status.is-err { color: #B03A2E; }
 body.dark-mode .vs-status.is-err { color: #F1948A; }
@@ -2012,12 +1974,12 @@ body.dark-mode .vs-status.is-err { color: #F1948A; }
 .vs-q { font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
 .vs-title { font-size: 15px; font-weight: 700; color: var(--indigo); margin-bottom: 6px; }
 .vs-line { font-size: 14px; line-height: 1.55; margin: 3px 0; }
-.vs-open { margin-top: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--indigo); background: none; border: 1px solid var(--indigo); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.vs-open { margin-top: 8px; font: inherit; font-size: 13px; font-weight: 700; color: var(--indigo); background: none; border: 1px solid var(--indigo); border-radius: 999px; padding: 6px 12px; }
 .vs-examples-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin: 4px 0 6px; }   /* left edge level with the example chips */
 .vs-examples { display: flex; flex-wrap: wrap; gap: 6px; }
-.vs-examples button { font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink); cursor: pointer; text-align: left; }
+.vs-examples button { font: inherit; font-size: 12.5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--ink); text-align: left; }
 .vs-speak { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13.5px; margin: 12px 2px 2px; }
-.vs-speak-text { cursor: pointer; color: var(--ink); font-weight: 600; }
+.vs-speak-text { color: var(--ink); font-weight: 600; }
 .vs-speak-switch { transform: scale(.85); transform-origin: center; }   /* a little smaller than the Settings switch */
 .vs-privacy { font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); margin: 2px 2px 0; }
 
@@ -2066,7 +2028,6 @@ body.dark-mode #mic-consent-note.is-error { color: #F2928F; }
 
 /* Data & Privacy: Google privacy link in the Data Storage card */
 .download-data-card p a { color: var(--indigo); font-weight: 600; text-decoration: none; }
-.download-data-card p a:hover { text-decoration: underline; }
 body.dark-mode .download-data-card p a { color: #B9B6F5; }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2082,7 +2043,7 @@ body.dark-mode .download-data-card p a { color: #B9B6F5; }
   position: relative; flex: 0 0 auto; width: 44px; height: 44px; padding: 0; margin: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; border: 0; border-radius: 50%; box-shadow: none;
-  color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  color: #fff; -webkit-tap-highlight-color: transparent;
   transition: background .15s ease;
 }
 .header-icon-btn svg { display: block; width: 24px; height: 24px; pointer-events: none; }
@@ -2090,10 +2051,8 @@ body.dark-mode .download-data-card p a { color: #B9B6F5; }
 .header-settings-btn svg { fill: #fff; stroke: none; }
 /* feedback only while pressed / hovered / menu open — no resting circle */
 .header-icon-btn:active { background: rgba(255,255,255,0.14); }
-@media (hover: hover) { .header-icon-btn:hover { background: rgba(255,255,255,0.10); } }
 .header-settings-btn[aria-expanded="true"] { background: rgba(255,255,255,0.14); }
 .header-icon-btn:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
-.header-icon-btn:disabled { cursor: not-allowed; }
 @media (max-width: 360px) {
   .header { padding: 0 4px 0 12px; }
   .header-logo { gap: 8px; }
@@ -2109,15 +2068,13 @@ body.dark-mode .download-data-card p a { color: #B9B6F5; }
 .settings-profile .header-avatar {
   width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(145deg, #D9B15C, #A57B2E); border: 0; box-shadow: none; cursor: inherit;
+  background: linear-gradient(145deg, #D9B15C, #A57B2E); border: 0; box-shadow: none;
 }
 .settings-profile .header-avatar svg { width: 22px; height: 22px; stroke: #fff; fill: none; }
-.settings-item.settings-profile:hover .header-avatar svg { stroke: #fff; }
 .settings-profile .header-avatar.has-photo { background: transparent; box-shadow: 0 0 0 1.5px var(--brass); }
 .settings-profile-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .settings-profile-name { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-profile-sub { margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--ink-soft); }
-.settings-item.settings-profile:hover .settings-profile-name { color: var(--indigo); }
 .settings-item.settings-profile + .settings-item { border-top-color: var(--border); }
 
 /* App Settings toggle rows: line icon in the app style (same 2px outline set as the menu icons) instead of an emoji */
@@ -2136,7 +2093,7 @@ body.dark-mode .settings-toggle-icon { color: #B9B6F5; }
 .settings-toggle-row--titled > .switch { margin-top: 3.5px; }   /* (38px icon − 31px switch) / 2 */
 
 /* GPS / mic consent cards (Account Settings): same design as the Dark Mode card. The text is a label for the switch, so tapping it flips the switch too. */
-.settings-perm-card .settings-toggle-desc { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.settings-perm-card .settings-toggle-desc { display: block; -webkit-tap-highlight-color: transparent; }
 .settings-perm-card .help-note { margin-top: 10px; text-align: left; }
 .settings-perm-card .help-note:empty { display: none; }
 
@@ -2145,7 +2102,7 @@ body.dark-mode .settings-toggle-icon { color: #B9B6F5; }
 .profile-gender-opt {
   position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px;
   padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
-  font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  font-size: 14px; font-weight: 600; color: var(--ink); -webkit-tap-highlight-color: transparent;
   transition: border-color .15s, background .15s;
 }
 .profile-gender-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
@@ -2182,7 +2139,7 @@ body.dark-mode .hol-chip.hol-chip--active { background: #2E7D6B; color: #fff; }
 .hacc-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; min-height: 44px; margin: 0; padding: 0 2px; border: 0; background: none;
-  font: inherit; color: var(--ink); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  font: inherit; color: var(--ink); text-align: left; -webkit-tap-highlight-color: transparent;
 }
 .hacc-head .about-section-title { margin: 0; min-width: 0; }
 .hacc-head:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 8px; }
@@ -2318,3 +2275,246 @@ body.dark-mode .pch-cal-cell.is-sel .pch-cal-moon.is-amavasya {
 .pch-cal-grid.is-detailed .pch-cal-nak { font-size: 9.5px; }
 .pch-cal-grid.is-detailed .pch-cal-fest { font-size: 9.5px; }
 
+
+/* ══════════════════════════════════════════════════════════════════
+   Mobile-app foundation (step 1)
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Motion tokens: every animation reads its speed from here (Android / Material 3 style).
+   To make the whole app faster or slower, change only these lines. */
+:root {
+  --sp-dur-press: 100ms;        /* button press */
+  --sp-dur-page-in: 300ms;      /* a page opens */
+  --sp-dur-page-out: 250ms;     /* going back */
+  --sp-dur-pop-in: 250ms;       /* popup / menu opens */
+  --sp-dur-pop-out: 200ms;      /* popup / menu closes */
+  --sp-dur-settle: 250ms;       /* swiped month / day settles */
+  --sp-dur-small: 200ms;        /* details panel, list change, toast dismiss */
+  --sp-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --sp-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);     /* fast start, soft stop */
+  --sp-ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);      /* leaves the screen */
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --sp-dur-press: 0ms; --sp-dur-page-in: 0ms; --sp-dur-page-out: 0ms; --sp-dur-pop-in: 0ms;
+          --sp-dur-pop-out: 0ms; --sp-dur-settle: 0ms; --sp-dur-small: 0ms; }
+}
+
+/* No text selection / long-press copy menu anywhere — except the boxes the user types in */
+body {
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text; user-select: text;
+  -webkit-touch-callout: default;
+}
+input[type="checkbox"], input[type="radio"], input[type="range"] { -webkit-user-select: none; user-select: none; }
+
+/* Mouse devices only (computer / laptop): hand pointer on things that can be clicked. Phones and tablets are not affected. */
+@media (hover: hover) and (pointer: fine) {
+  button, a[href], label, select, summary, [role="button"],
+  input[type="checkbox"], input[type="radio"], input[type="range"], input[type="date"], input[type="time"],
+  .switch-track, .header-logo, .profile-photo-preview, .lm-res, .vrat-has-meta, .lm-consent-box { cursor: pointer; }
+  button:disabled, .lm-ok:disabled, .pch-cal-nav:disabled, .pch-mdate-navbtn:disabled { cursor: not-allowed; }
+  .lm-res-note { cursor: default; }
+  .crop-viewport { cursor: grab; }
+  .crop-viewport:active { cursor: grabbing; }
+}
+
+/* Top bar search icon: same round line ends as the in-app search box icon */
+.header-voice-btn svg { stroke-linecap: round; stroke-linejoin: round; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Touch style (step 2): one shared press feedback + 44px touch areas
+   ══════════════════════════════════════════════════════════════════ */
+body { -webkit-tap-highlight-color: transparent; }   /* no blue/grey flash on tap: the press style below replaces it */
+:root { --sp-press-scale: 0.96; --sp-press-tint: rgba(63,60,154,0.09); --sp-press-dim: 0.6; }
+body.dark-mode { --sp-press-tint: rgba(185,182,245,0.12); }
+.settings-menu, #pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-sheet, .profile-modal-card { --sp-press-tint: rgba(124,120,230,0.14); }
+#pch-location-section:is(.is-popup, .sp-pop-closing) .pch-loc-sheet, .profile-modal-card { --sp-press-tint: rgba(255,255,255,0.10); }
+
+/* Press feedback — the same timing everywhere (--sp-dur-press):
+   1 · buttons, chips and icons shrink a little while pressed */
+:is(button, [role="button"], a.copy-email-btn, a.icon-action-btn, .dev-social a, .profile-gender-opt):not(:disabled):not([aria-disabled="true"]):not(.settings-item):not(.hacc-head):not(.pch-tap):not(.vrat-has-meta) {
+  transition: transform var(--sp-dur-press) var(--sp-ease-standard),
+              background-color var(--sp-dur-small) var(--sp-ease-standard), border-color var(--sp-dur-small) var(--sp-ease-standard),
+              color var(--sp-dur-small) var(--sp-ease-standard), box-shadow var(--sp-dur-small) var(--sp-ease-standard),
+              opacity var(--sp-dur-small) var(--sp-ease-standard), filter var(--sp-dur-small) var(--sp-ease-standard);
+}
+:is(button, [role="button"], a.copy-email-btn, a.icon-action-btn, .dev-social a, .profile-gender-opt):not(:disabled):not([aria-disabled="true"]):not(.settings-item):not(.hacc-head):not(.pch-tap):not(.vrat-has-meta):active {
+  transform: scale(var(--sp-press-scale));
+}
+/* 2 · full-width rows (menu items, accordion titles, Panchang items, details rows, search results) get a soft tint instead */
+:is(.settings-item, .hacc-head, .pch-item.pch-tap, .vrat-has-meta, .lm-res) { transition: background-color var(--sp-dur-press) var(--sp-ease-standard); }
+:is(.settings-item, .hacc-head, .pch-item.pch-tap, .vrat-has-meta, .lm-res):active { background-color: var(--sp-press-tint); }
+.hacc-head { border-radius: 10px; }
+/* 3 · text links dim for a moment */
+:is(.about-footer a, .credits-card a, .download-data-card p a, .dev-company-value a, .contact-email-link) { transition: opacity var(--sp-dur-press) var(--sp-ease-standard); }
+:is(.about-footer a, .credits-card a, .download-data-card p a, .dev-company-value a, .contact-email-link):active { opacity: var(--sp-press-dim); }
+
+/* 44px touch areas. The button keeps its look; an invisible layer around it (::after) takes the touch.
+   Its size is max(own size, --sp-hit-w × --sp-hit-h), centred on the button.
+   Where neighbours sit close (holiday filter chips, voice-search example chips) the layer grows only by half the gap,
+   so it never reaches the next button. Paragraph text links and calendar date cells are left as they are. */
+:is(.profile-back, .profile-modal-close, .vs-x, .sec-more-btn, .pch-gt-change, .hol-filter-btn, .vs-examples button, .vs-open,
+    .dev-social a, .pch-info-ok, .profile-btn-primary, .profile-btn-secondary, .switch, .lm-consent-box,
+    .header-logo, .dev-company-value a, .settings-perm-card .settings-toggle-desc, .vs-speak-text, .profile-check-row, .pch-value a)::after {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  width: max(100%, var(--sp-hit-w, 44px)); height: max(100%, var(--sp-hit-h, 44px));
+  transform: translate(-50%, -50%);
+}
+:is(.profile-modal-close, .vs-x, .sec-more-btn, .pch-gt-change, .hol-filter-btn, .vs-examples button, .vs-open,
+    .dev-social a, .pch-info-ok, .profile-btn-primary, .profile-btn-secondary,
+    .header-logo, .dev-company-value a, .settings-perm-card .settings-toggle-desc, .vs-speak-text, .profile-check-row, .pch-value a) { position: relative; }
+.header-logo, .dev-company-value a, .settings-perm-card .settings-toggle-desc, .vs-speak-text, .pch-value a { --sp-hit-w: 100%; }
+.profile-check-row { --sp-hit-w: 100%; --sp-hit-h: calc(100% + 8px); }   /* birth-time input sits 8px above: grow 4px each side only */
+.hol-filter-btn, .vs-examples button { --sp-hit-w: calc(100% + 6px); --sp-hit-h: calc(100% + 6px); }   /* gap between chips is 6px */
+.vs-speak-switch { --sp-hit-w: 52px; --sp-hit-h: 52px; }   /* this switch is drawn at 85% size: 52 × 0.85 ≈ 44px */
+.lm-consent-box { --sp-hit-w: 100%; }
+
+/* Text boxes and the zoom slider: 44px tall (2–3px more than before) */
+.profile-input, .vs-input { min-height: 44px; }
+.profile-dt-field .profile-input { min-height: 44px; }
+.crop-zoom { height: 44px; margin: -12px 0 -8px; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Page slide (step 3) — driven by showSecondaryPage / spNavStart in panchang.js.
+   Forward: the new page comes in from the right over the old one, which drifts a little to the left and dims.
+   Back: the top page leaves to the right and the page under it comes back from the left.
+   clip-path moves together with transform, so a page never shows outside the app column (computer frame stays still).
+   ══════════════════════════════════════════════════════════════════ */
+.about-page.sp-nav-leave {
+  display: block !important;          /* its inline style already says 'none': only the picture stays for the slide */
+  position: fixed; z-index: 1; margin: 0; pointer-events: none;
+  background: var(--bg); will-change: transform;
+}
+.about-page.sp-nav-enter { position: relative; z-index: 2; background: var(--bg); will-change: transform; }
+.about-page.sp-nav-leave.sp-nav-back { z-index: 3; }   /* going back, the page that leaves is the top one */
+html.sp-nav-anim body::before { z-index: 4; }          /* keep the soft top glow over both pages while they move */
+
+.about-page.sp-nav-enter.sp-nav-fwd { animation: spNavEnterFwd var(--sp-dur-page-in) var(--sp-ease-enter) both; }
+.about-page.sp-nav-leave.sp-nav-fwd { animation: spNavLeaveFwd var(--sp-dur-page-in) var(--sp-ease-enter) both; }
+.about-page.sp-nav-enter.sp-nav-back { animation: spNavEnterBack var(--sp-dur-page-out) var(--sp-ease-standard) both; }
+.about-page.sp-nav-leave.sp-nav-back { animation: spNavLeaveBack var(--sp-dur-page-out) var(--sp-ease-standard) both; }
+
+@keyframes spNavEnterFwd { from { transform: translateX(100%); clip-path: inset(0 100% 0 0); }
+                           to   { transform: translateX(0);    clip-path: inset(0 0 0 0); } }
+@keyframes spNavLeaveFwd { from { transform: translateX(0);    clip-path: inset(0 0 0 0);   filter: brightness(1); }
+                           to   { transform: translateX(-25%); clip-path: inset(0 0 0 25%); filter: brightness(0.9); } }
+@keyframes spNavEnterBack { from { transform: translateX(-25%); clip-path: inset(0 0 0 25%); filter: brightness(0.9); }
+                            to   { transform: translateX(0);    clip-path: inset(0 0 0 0);   filter: brightness(1); } }
+@keyframes spNavLeaveBack { from { transform: translateX(0);    clip-path: inset(0 0 0 0); }
+                            to   { transform: translateX(100%); clip-path: inset(0 100% 0 0); } }
+
+/* ══════════════════════════════════════════════════════════════════
+   Popups, menu, sheet, details (step 4). Open = --sp-dur-pop-in, close = --sp-dur-pop-out (faster), Android style:
+   dialogs fade + grow slightly, the menu grows from its corner, the bottom sheet slides. Closing elements are already
+   closed for the app; a class (sp-out / sp-pop-closing) keeps only their picture, untouchable, while they fade.
+   ══════════════════════════════════════════════════════════════════ */
+@keyframes spFadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes spCardIn  { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes spCardOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes spMenuIn  { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes spMenuOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.95); } }
+@keyframes spListIn  { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Profile / photo-crop / Change location popups */
+.profile-modal, #pch-location-section.is-popup { animation: spFadeIn var(--sp-dur-pop-in) var(--sp-ease-standard) both; }
+.profile-modal .profile-modal-card, #pch-location-section.is-popup .pch-loc-sheet { animation: spCardIn var(--sp-dur-pop-in) var(--sp-ease-enter) both; }
+.profile-modal.sp-out[style*="display: none"],
+#pch-location-section.sp-pop-closing[style*="display: none"] {
+  display: flex !important; pointer-events: none;
+  animation: spFadeOut var(--sp-dur-pop-out) var(--sp-ease-exit) both;
+}
+.profile-modal.sp-out[style*="display: none"] .profile-modal-card,
+#pch-location-section.sp-pop-closing[style*="display: none"] .pch-loc-sheet { animation: spCardOut var(--sp-dur-pop-out) var(--sp-ease-exit) both; }
+
+/* Kebab menu: grows from the top-right corner, shrinks back on close */
+.settings-menu { transform-origin: top right; }
+.settings-menu.open { animation: spMenuIn var(--sp-dur-pop-in) var(--sp-ease-enter) both; }
+.settings-menu.sp-out:not(.open) { display: block; pointer-events: none; animation: spMenuOut var(--sp-dur-pop-out) var(--sp-ease-exit) both; }
+
+/* Search sheet: slides up on open, down on close; the dim background fades */
+.vs:not([hidden]) { animation: spFadeIn var(--sp-dur-pop-in) var(--sp-ease-standard) both; }
+.vs-panel { transition: transform var(--sp-dur-pop-in) var(--sp-ease-enter), opacity var(--sp-dur-pop-in) var(--sp-ease-enter); }
+.vs.sp-out[hidden] { display: flex; pointer-events: none; animation: spFadeOut var(--sp-dur-pop-out) var(--sp-ease-exit) both; }
+.vs.sp-out[hidden] .vs-panel { transform: translateY(40%); opacity: 0;
+  transition: transform var(--sp-dur-pop-out) var(--sp-ease-exit), opacity var(--sp-dur-pop-out) var(--sp-ease-exit); }
+
+/* "Change" tour popup: fades where it stands */
+.pch-info.sp-out[hidden] { display: flex; pointer-events: none; animation: spFadeOut var(--sp-dur-pop-out) var(--sp-ease-exit) both; }
+.pch-info.sp-out[hidden] .pch-info-card { animation: spCardOut var(--sp-dur-pop-out) var(--sp-ease-exit) both; }
+
+/* Vrat-Tyohar "विवरण देखें": the details slide open / closed instead of appearing at once */
+.vrat-meta { display: block; }
+.vrat-meta-wrap {
+  display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows var(--sp-dur-small) var(--sp-ease-standard), opacity var(--sp-dur-small) var(--sp-ease-standard),
+              visibility 0s linear var(--sp-dur-small);
+}
+.vrat-has-meta.open .vrat-meta-wrap {
+  grid-template-rows: 1fr; opacity: 1; visibility: visible;
+  transition: grid-template-rows var(--sp-dur-small) var(--sp-ease-standard), opacity var(--sp-dur-small) var(--sp-ease-standard), visibility 0s;
+}
+.vrat-meta-inner { min-height: 0; overflow: hidden; }
+
+/* Holiday filter changed: the new list eases in. Offline screen → Panchang: the Panchang fades in. */
+.sp-list-in { animation: spListIn var(--sp-dur-small) var(--sp-ease-enter) both; }
+.sp-soft-in { animation: spFadeIn var(--sp-dur-pop-in) var(--sp-ease-standard) both; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Swipe carousel (step 5) — engine: spSwipeSetup in panchang.js
+   ══════════════════════════════════════════════════════════════════ */
+/* sideways drags belong to the carousel, up-down ones stay page scrolling (touch); the mouse wheel is never touched */
+.sp-swipe-zone { touch-action: pan-y; }
+/* the box the months / days slide in: everything outside it is cut off sideways (shadows above / below stay) */
+.sp-swipe-clip-box { position: relative; overflow-x: clip; }
+#pch-cal-card, #pch-muhurt-card { overflow: hidden; }
+/* list and day pages: the box reaches the screen edges (page padding is 16px), as in an Android pager */
+.sp-swipe-clip { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+/* Choghadiya / Hora: the three day cards slide as one block. flow-root keeps the first card's top margin inside the block
+   (the same in the moving picture); -22px gives back the date switcher's bottom margin, so the gap stays 26px as before. */
+.sp-swipe-slide { display: flow-root; margin-top: -22px; }
+#page-hora .sp-swipe-clip + .hacc, #page-choghadiya .sp-swipe-clip + .hacc { margin-top: 26px; }   /* was ".about-section + .hacc" */
+/* the picture of the view being left */
+.sp-swipe-ghost { position: absolute !important; margin: 0 !important; pointer-events: none; z-index: 1; }
+/* the next day is still being calculated (only if it was not fetched in advance) */
+.sp-swipe-wait { opacity: 0.35; transition: opacity 120ms linear; }
+@media (hover: hover) and (pointer: fine) { .sp-swiping, .sp-swiping * { cursor: grabbing !important; } }
+/* the old one-shot slide-in of a month is replaced by the carousel */
+.pch-cal-in-next, .pch-cal-in-prev { animation: none !important; }
+/* Sideways swipes are the app's own (months / days): the browser must not turn them into its back / forward page gesture */
+html, body { overscroll-behavior-x: none; }
+/* The running Choghadiya / Hora row's time wrapper is "display: contents" (it has no box of its own). If a finger lands on
+   such an element and it is redrawn during the touch (a swipe to the next day does that), Chrome stops delivering that
+   touch. Touches pass through it to the row instead; nothing in it is tappable. */
+.pch-chogh-row.is-live .pch-chogh-time, .pch-hora-row.is-live .pch-hora-time { pointer-events: none; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Toast swipe-to-dismiss (step 6) — panchang.js: pchToastDragMove / pchToastDragEnd
+   Sideways drags are the toast's own; an up-down drag over it still scrolls the page.
+   ══════════════════════════════════════════════════════════════════ */
+#pch-toast { touch-action: pan-y; }
+#pch-toast.is-dragging { transition: none !important; }
+@media (hover: hover) and (pointer: fine) { #pch-toast.is-dragging { cursor: grabbing; } }
+
+/* ══════════════════════════════════════════════════════════════════
+   Performance (smoothness on phones)
+   ══════════════════════════════════════════════════════════════════ */
+/* 1 · The top bar is fully opaque, so the backdrop filter on it changed nothing you could see — but the phone redid it
+       on every scroll and animation frame. Same for the round back button on page banners. */
+.header { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.profile-back { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 2 · Page slide on phones: only transform moves (done by the graphics chip). clip-path and the brightness filter made the
+       phone repaint both whole pages on every frame; they are only needed to stay inside the computer frame. */
+@media (max-width: 519px) {
+  .about-page.sp-nav-enter.sp-nav-fwd { animation-name: spNavEnterFwdM; }
+  .about-page.sp-nav-leave.sp-nav-fwd { animation-name: spNavLeaveFwdM; }
+  .about-page.sp-nav-enter.sp-nav-back { animation-name: spNavEnterBackM; }
+  .about-page.sp-nav-leave.sp-nav-back { animation-name: spNavLeaveBackM; }
+}
+@keyframes spNavEnterFwdM  { from { transform: translate3d(100%,0,0); }  to { transform: translate3d(0,0,0); } }
+@keyframes spNavLeaveFwdM  { from { transform: translate3d(0,0,0); }     to { transform: translate3d(-25%,0,0); } }
+@keyframes spNavEnterBackM { from { transform: translate3d(-25%,0,0); }  to { transform: translate3d(0,0,0); } }
+@keyframes spNavLeaveBackM { from { transform: translate3d(0,0,0); }     to { transform: translate3d(100%,0,0); } }
