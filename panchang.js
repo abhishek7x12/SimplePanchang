@@ -1187,10 +1187,14 @@
     EVENTS.forEach(function (ev) { window.addEventListener(ev, stop, { capture: true, passive: true }); });
     const alive = function () { return token === pchHoraScrollToken && page && page.classList.contains('active'); };
     const animate = function (row) {
-      const TOP_GAP = 16;                                    // breathing room above the live item
+      const TOP_GAP = 16;                                    // used only when the item is taller than the screen
       const from = window.pageYOffset;
       const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const to = Math.max(0, Math.min(maxY, Math.round(row.getBoundingClientRect().top + from - TOP_GAP)));
+      // The active item stops in the middle of the screen (the top bar hides while scrolling down, so the whole height counts).
+      // An item taller than the screen keeps its top 16px from the top instead, so its start is never cut off.
+      const rr = row.getBoundingClientRect(), vh = window.innerHeight;
+      const off = rr.height + 2 * TOP_GAP < vh ? (vh - rr.height) / 2 : TOP_GAP;
+      const to = Math.max(0, Math.min(maxY, Math.round(rr.top + from - off)));
       const dist = Math.abs(to - from);
       if (dist < 4) { stop(); return; }
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, to); stop(); return; }
@@ -1221,11 +1225,37 @@
     };
     requestAnimationFrame(function () { requestAnimationFrame(find); });
   }
-  function pchLiveByPill(sel) { return function (page) { const pill = page.querySelector(sel + ' .pch-live-pill'); return pill ? pill.closest(sel) : null; }; }
+  // The date the app is set to (the picked date, or today when none is picked), as a local calendar day.
+  function pchSelDay() {
+    if (PCH && PCH.customDateTime) {
+      const t = new Date(PCH.customDateTime.getTime() + ((PCH.tzOffsetMin) || 330) * 60000);
+      return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate() };
+    }
+    return pchCalToday();
+  }
+  // Month to open a list page on: the selected date's month, kept inside the lists' navigable range.
+  function pchSelMonthInRange() {
+    const s = pchSelDay(), u = Date.UTC(s.y, s.m, 1);
+    const lo = new Date(pchCalMinUTC()), hi = new Date(pchCalMaxUTC());
+    if (u < pchCalMinUTC()) return { y: lo.getUTCFullYear(), m: lo.getUTCMonth() };
+    if (u > Date.UTC(hi.getUTCFullYear(), hi.getUTCMonth(), 1)) return { y: hi.getUTCFullYear(), m: hi.getUTCMonth() };
+    return { y: s.y, m: s.m };
+  }
+  // Vrat-Tyohar / Holidays: the item of the selected date, or the first one after it in the shown month (null if none).
+  function pchItemForSelDay(sel, mon) {
+    return function (page) {
+      const s = pchSelDay();
+      if (s.y !== mon.y || s.m !== mon.m) return null;
+      const items = page.querySelectorAll(sel + '[data-day]');
+      for (let i = 0; i < items.length; i++) if (Number(items[i].getAttribute('data-day')) >= s.d) return items[i];
+      return null;
+    };
+  }
   function pchHoraScrollToLive() { pchScrollToLive('page-hora', function (page) { return page.querySelector('.pch-hora-row.is-live'); }); }
   window.showHoraFull = function showHoraFull() {
     spDetailOpening('page-hora');
     pchHoraResetView();
+    spAccCloseAll(document.getElementById('page-hora'));   // explainers start closed every time
     pchRenderHoraFull();
     showSecondaryPage('page-hora');
     spDetailOpened();
@@ -1234,6 +1264,7 @@
   window.showChoghadiyaFull = function showChoghadiyaFull() {
     spDetailOpening('page-choghadiya');
     pchChoghResetView();
+    spAccCloseAll(document.getElementById('page-choghadiya'));   // explainer starts closed every time
     pchRenderChoghadiyaFull();
     showSecondaryPage('page-choghadiya');
     spDetailOpened();
@@ -1280,7 +1311,8 @@
             lastName: legacyName ? legacyName.lastName : (p.lastName || ''),
             photo: (typeof p.photo === 'string' && p.photo.indexOf('data:image/') === 0) ? p.photo : '',   // stored data may be edited by hand: accept only an inline image
             birthDate: p.birthDate || '',
-            birthTime: p.birthTime || '12:00'
+            birthTime: p.birthTime || '12:00',
+            gender: (p.gender === 'm' || p.gender === 'f') ? p.gender : ''   // '' = not given: the app keeps both forms (देता/देती)
           };
         }
       }
@@ -1296,12 +1328,13 @@
             lastName: '',
             photo: '',
             birthDate: saved.birthDate,
-            birthTime: saved.birthTime || '12:00'
+            birthTime: saved.birthTime || '12:00',
+            gender: ''
           };
         }
       }
     } catch (e) { /* ignore */ }
-    return { firstName: '', lastName: '', photo: '', birthDate: '', birthTime: '12:00' };
+    return { firstName: '', lastName: '', photo: '', birthDate: '', birthTime: '12:00', gender: '' };
   }
 
   function pchSaveProfile(profile) {
@@ -1312,7 +1345,8 @@
         lastName: profile.lastName != null ? profile.lastName : prev.lastName,
         photo: profile.photo != null ? profile.photo : prev.photo,
         birthDate: profile.birthDate != null ? profile.birthDate : prev.birthDate,
-        birthTime: profile.birthTime != null ? profile.birthTime : prev.birthTime
+        birthTime: profile.birthTime != null ? profile.birthTime : prev.birthTime,
+        gender: profile.gender != null ? profile.gender : prev.gender
       };
       localStorage.setItem(pchProfileStorageKey(), JSON.stringify(next));
       // Keep legacy birth key in sync for any older code paths
@@ -1337,6 +1371,17 @@
 
   window.pchGetProfile = pchGetProfile;
   window.pchSaveProfile = pchSaveProfile;
+
+  // First-person wording by the profile's gender. Any element with data-g-m / data-g-f shows the male or female form;
+  // with no gender saved it shows both ("देता/देती"). Also usable from code: pchG('देता', 'देती').
+  function pchGender() { try { return pchGetProfile().gender || ''; } catch (e) { return ''; } }
+  function pchG(m, f) { const g = pchGender(); return g === 'm' ? m : g === 'f' ? f : m + '/' + f; }
+  function pchApplyGender(root) {
+    const els = (root || document).querySelectorAll('[data-g-m][data-g-f]');
+    for (let i = 0; i < els.length; i++) els[i].textContent = pchG(els[i].getAttribute('data-g-m'), els[i].getAttribute('data-g-f'));
+  }
+  window.pchG = pchG;
+  window.pchApplyGender = pchApplyGender;
 
   // Derives { rashiIdx, nakshatraIdx } (0-based) from a birth date/time
   // string pair, assuming Indian Standard Time (the vast majority of
@@ -3712,8 +3757,9 @@
     const dayNum = d.getUTCDate();
     const monthShort = MONTH_NAMES_HI[d.getUTCMonth()].slice(0, 3);
     const weekday = WEEKDAY_NAMES[d.getUTCDay()];
-    const meta = ((pchNewYearDetails(ev) || '') + pchEventDetails(ev)) || null;
-    return '<div class="vrat-item' + (meta ? ' vrat-has-meta' : '') + '"' + (meta ? ' tabindex="0" role="button" aria-expanded="false"' : '') + '>'
+    // Home card (noWin): a short preview, so no "विवरण देखें" line and no tap-to-open details; the full page keeps them.
+    const meta = noWin === true ? null : (((pchNewYearDetails(ev) || '') + pchEventDetails(ev)) || null);
+    return '<div class="vrat-item' + (meta ? ' vrat-has-meta' : '') + '" data-day="' + dayNum + '"' + (meta ? ' tabindex="0" role="button" aria-expanded="false"' : '') + '>'
       + '<div class="vrat-date-badge"><span class="vrat-date-num">' + dayNum + '</span><span class="vrat-date-mon">' + monthShort + '</span></div>'
       + '<div class="vrat-info"><div class="vrat-head"><div class="vrat-name">' + ev.label + pchEvTag(ev) + '</div>'
       + '<div class="vrat-sub">' + weekday + ' · ' + ev.masa + ' ' + ev.paksha + ' पक्ष' + (ev.tithi ? ' · ' + ev.tithi : '') + '</div></div>' + (noWin === true ? '' : pchVratTithiHTML(ev) + pchVratWinHTML(ev)) + (meta ? '<div class="vrat-more" aria-hidden="true"><span class="vm-show">विवरण देखें ▾</span><span class="vm-hide">विवरण छिपाएँ ▴</span></div>' + meta : '') + '</div>'
@@ -3835,14 +3881,14 @@
   }
 
   window.showVratTyoharFull = function showVratTyoharFull() {
-    const t = pchCalToday();
-    pchVratMon.y = t.y; pchVratMon.m = t.m;     // always open on the current month
+    const t = pchSelMonthInRange();
+    pchVratMon.y = t.y; pchVratMon.m = t.m;     // open on the selected date's month
     pchVratBindSwipe();
     spDetailOpening('page-vrattyohar');
     pchRenderVratTyoharFull();
     showSecondaryPage('page-vrattyohar');
     spDetailOpened();
-    pchScrollToLive('page-vrattyohar', pchLiveByPill('.vrat-item'));
+    pchScrollToLive('page-vrattyohar', pchItemForSelDay('#vrat-full-list .vrat-item', { y: t.y, m: t.m }));   // same rule as Hora, target = selected date
   };
 
   /* ══════════════════════════════════════════════════════════════════
@@ -4452,8 +4498,9 @@
     return list;
   }
 
-  function pchHolidayChipsHTML(catsSet, catEst) {
-    return HOL_CAT_ORDER.filter(c => catsSet.has(c)).map(c => '<span class="hol-chip' + (HOL_RESTRICTED_CATS[c] ? ' hol-chip--rh' : '') + (catEst && catEst[c] ? ' hol-chip--est' : '') + '">'
+  // activeCat: the filter chosen on the Public Holidays page; that institution's chip in each row looks like the active filter chip
+  function pchHolidayChipsHTML(catsSet, catEst, activeCat) {
+    return HOL_CAT_ORDER.filter(c => catsSet.has(c)).map(c => '<span class="hol-chip' + (HOL_RESTRICTED_CATS[c] ? ' hol-chip--rh' : '') + (catEst && catEst[c] ? ' hol-chip--est' : '') + (activeCat && activeCat !== 'all' && c === activeCat ? ' hol-chip--active' : '') + '">'
       + pchHolCatLabel(c) + (catEst && catEst[c] ? ' (अनुमानित)' : '') + '</span>').join('');
   }
 
@@ -4462,13 +4509,13 @@
     return ev.name + (ev.satNotes || []).map(n => ', ' + n.name).join('');
   }
 
-  function pchHolidayItemHTML(ev) {
+  function pchHolidayItemHTML(ev, activeCat) {
     const dObj = ev.dateObj;
     const dayNum = dObj.getUTCDate();
     const monthShort = MONTH_NAMES_HI[dObj.getUTCMonth()].slice(0, 3);
-    return '<div class="hol-item">'
+    return '<div class="hol-item" data-day="' + dayNum + '">'
       + '<div class="hol-date-badge"><span class="vrat-date-num">' + dayNum + '</span><span class="vrat-date-mon">' + monthShort + '</span></div>'
-      + '<div class="hol-info"><div class="hol-name">' + pchHolidayTitle(ev) + pchEvTag(ev) + '</div><div class="hol-chips">' + pchHolidayChipsHTML(ev.cats, ev.catEst) + '</div></div>'
+      + '<div class="hol-info"><div class="hol-name">' + pchHolidayTitle(ev) + pchEvTag(ev) + '</div><div class="hol-chips">' + pchHolidayChipsHTML(ev.cats, ev.catEst, activeCat) + '</div></div>'
       + '</div>';
   }
 
@@ -4485,7 +4532,7 @@
     if (!listEl) return;
     const upcoming = PCH_HOLIDAY_EVENTS.filter(ev => Array.from(ev.cats).some(c => !HOL_RESTRICTED_CATS[c])).slice(0, 3);
     listEl.innerHTML = upcoming.length
-      ? upcoming.map(pchHolidayItemHTML).join('')
+      ? upcoming.map(ev => pchHolidayItemHTML(ev)).join('')   // home card: no filter, no active chip
       : '<div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">कोई आगामी अवकाश नहीं मिला।</div>';
   };
 
@@ -4531,7 +4578,7 @@
     const listEl = document.getElementById('hol-full-list');
     if (!listEl) return;
     listEl.innerHTML = filtered.length
-      ? filtered.map(pchHolidayItemHTML).join('')
+      ? filtered.map(ev => pchHolidayItemHTML(ev, pchHolFilter)).join('')
       : '<div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">इस माह इस श्रेणी में कोई अवकाश नहीं मिला।</div>';
     if (dir) {
       listEl.classList.remove('pch-cal-in-next', 'pch-cal-in-prev');
@@ -4568,14 +4615,14 @@
 
   window.showHolidaysFull = function showHolidaysFull() {
     pchHolFilter = 'all';
-    const t = pchCalToday();
-    pchHolMon.y = t.y; pchHolMon.m = t.m;       // always open on the current month
+    const t = pchSelMonthInRange();
+    pchHolMon.y = t.y; pchHolMon.m = t.m;       // open on the selected date's month
     pchHolBindSwipe();
     spDetailOpening('page-holidays');
     pchRenderHolidaysFull();
     showSecondaryPage('page-holidays');
     spDetailOpened();
-    pchScrollToLive('page-holidays', pchLiveByPill('.hol-item'));
+    pchScrollToLive('page-holidays', pchItemForSelDay('#hol-full-list .hol-item', { y: t.y, m: t.m }));   // same rule as Hora, target = selected date
   };
 
   /* ══════════════════════════════════════════════════════════════════
@@ -4983,7 +5030,7 @@
      so it never fires on first load, a place / date / time change made by the user, or after the
      tab was hidden for a long time. Several changes in the same minute share one toast. */
   let pchToastPrev = null;
-  const PCH_TOAST_MAX = 5, PCH_TOAST_MS = 7000;
+  const PCH_TOAST_MAX = 5, PCH_TOAST_MS = 6000, PCH_TOAST_MS_LONG = 8000;   // < 3 lines: 6 s · 3 or more lines: 8 s (time to read)
   const PCH_TOAST_HOLD_MS = 150;   // a press must last this long to count as "hold" (a quick tap still dismisses the toast)
   const PCH_TONE_LABEL = { good: 'शुभ', bad: 'अशुभ', neutral: 'सामान्य' };
 
@@ -5106,7 +5153,7 @@
       + '<div class="pcht-bar" aria-hidden="true"><i></i></div>';
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     pchToastHoldReset();                 // a new notice starts a fresh countdown even if a press was in progress
-    pchToastClock.start(PCH_TOAST_MS, el.querySelector('.pcht-bar > i'));
+    pchToastClock.start(lines.length >= 3 ? PCH_TOAST_MS_LONG : PCH_TOAST_MS, el.querySelector('.pcht-bar > i'));
   }
   function pchToastCheck(s) {
     const prev = pchToastPrev;
@@ -5117,7 +5164,7 @@
     if (document.hidden) return;
 
     const tz = s.tz, lines = [];
-    const tak = function (x) { return x.end ? ' · ' + pchToastTak(x.end, s) : ''; };
+    const tak = function (x) { return x.end ? ' · <span class="pcht-t">' + pchToastTak(x.end, s) + '</span>' : ''; };
     if (s.tithi.id !== prev.tithi.id)
       lines.push({ tone: 'neutral', text: '🌙 तिथि बदली: अब <b>' + s.tithi.name + '</b> (' + s.tithi.paksha + ')' + tak(s.tithi) });
     if (s.nak.id !== prev.nak.id)
@@ -5134,18 +5181,18 @@
     const cs = s.chogh, cp = prev.chogh;
     if (cs && (!cp || cs.start.getTime() !== cp.start.getTime())) {
       const t = CHOGH_TYPE[cs.name] || 'neutral';
-      lines.push({ tone: t, text: '⏱️ चौघड़िया बदला: अब <b>' + cs.name + '</b> (' + PCH_TONE_LABEL[t] + ') · ' + fmtTime(cs.start, tz) + ' – ' + fmtTime(cs.end, tz) });
+      lines.push({ tone: t, text: '⏱️ चौघड़िया बदला: अब <b>' + cs.name + '</b> (' + PCH_TONE_LABEL[t] + ') · ' + '<span class="pcht-t">' + fmtTime(cs.start, tz) + ' – ' + fmtTime(cs.end, tz) + '</span>' });
     }
 
     const hs = s.hora, hp = prev.hora;
     if (hs && (!hp || hs.start.getTime() !== hp.start.getTime()))
-      lines.push({ tone: 'neutral', text: '🪐 होरा बदली: अब <b>' + hs.planet + ' होरा</b> · ' + fmtTime(hs.start, tz) + ' – ' + fmtTime(hs.end, tz) });
+      lines.push({ tone: 'neutral', text: '🪐 होरा बदली: अब <b>' + hs.planet + ' होरा</b> · ' + '<span class="pcht-t">' + fmtTime(hs.start, tz) + ' – ' + fmtTime(hs.end, tz) + '</span>' });
 
     const had = function (list, label) { return list.some(function (k) { return k.label === label; }); };
     s.kaal.forEach(function (k) {
       if (had(prev.kaal, k.label)) return;
       const good = k.cls === 'pch-good';
-      lines.push({ tone: good ? 'good' : 'bad', text: (good ? '✨ ' : '⚠️ ') + '<b>' + k.label + '</b> शुरू · ' + fmtTime(k.start, tz) + ' – ' + fmtTime(k.end, tz) + ' (' + (good ? 'शुभ' : 'अशुभ') + ')' });
+      lines.push({ tone: good ? 'good' : 'bad', text: (good ? '✨ ' : '⚠️ ') + '<b>' + k.label + '</b> शुरू · ' + '<span class="pcht-t">' + fmtTime(k.start, tz) + ' – ' + fmtTime(k.end, tz) + '</span>' + ' (' + (good ? 'शुभ' : 'अशुभ') + ')' });
     });
     prev.kaal.forEach(function (k) {
       if (had(s.kaal, k.label)) return;
@@ -5942,7 +5989,7 @@
      Nothing here changes any other screen; "पंचांग में देखें" only calls the app's existing date picker / lists.
      ══════════════════════════════════════════════════════════════════ */
   (function () {
-    const VS = { rec: null, listening: false, open: false, lastSpeech: '', gen: 0, yearCache: {} };
+    const VS = { rec: null, sess: null, listening: false, open: false, lastSpeech: '', gen: 0, yearCache: {} };
     const VS_SPEAK_KEY = 'pch_voice_speak_v1';
 
     /* ── text normalisation ── */
@@ -6510,9 +6557,19 @@
     const $ = id => document.getElementById(id);
     function vsEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
     function vsStatus(t, cls) { const el = $('vs-status'); if (el) { el.textContent = t || ''; el.className = 'vs-status' + (cls ? ' ' + cls : ''); } }
+    // The answer slides down: #vs-answer grows from 0 to its content height (CSS grid rows) while the card fades in.
+    // A newer answer over an older one only re-plays the card's fade, so the sheet does not collapse and regrow.
     function vsRender(card, question) {
-      const box = $('vs-answer');
+      const outer = $('vs-answer'), box = $('vs-ans-inner') || outer;
       if (!box) return;
+      const wasShown = outer.classList.contains('is-shown');
+      requestAnimationFrame(() => {
+        vsShowExamples(false);            // examples shrink in the same frame the answer grows: one smooth height change
+        outer.classList.add('is-shown');
+        const c = box.firstElementChild;
+        if (c && wasShown) { c.classList.remove('vs-card--in'); void c.offsetWidth; c.classList.add('vs-card--in'); }
+        else if (c) c.classList.add('vs-card--in');
+      });
       if (!card) {
         box.innerHTML = '<div class="vs-card vs-card--miss"><div class="vs-q">“' + vsEsc(question) + '”</div><div class="vs-line">माफ़ कीजिए, यह सवाल समझ नहीं आया। नीचे दिए उदाहरणों की तरह पूछें — तारीख, समय और जो जानना है (त्योहार, तिथि, चौघड़िया, होरा, राहु काल, छुट्टियाँ) साफ़ बोलें।</div></div>';
         VS.lastSpeech = 'माफ़ कीजिए, यह सवाल समझ नहीं आया।';
@@ -6523,6 +6580,13 @@
         + card.lines.map(l => '<div class="vs-line">' + l + '</div>').join('') + btn + '</div>';
       VS.lastCard = card;
       VS.lastSpeech = vsSpeakText(card);
+    }
+    // Examples (title + chips) are for a first try: hidden as soon as the user searches by text, voice or a chip,
+    // and kept hidden while an answer is on the sheet.
+    function vsShowExamples(on) {   // collapses / expands smoothly (CSS), and is skipped by keyboard + screen readers while closed
+      const el = $('vs-examples-block'); if (!el) return;
+      el.classList.toggle('is-collapsed', !on);
+      if (on) el.removeAttribute('inert'); else el.setAttribute('inert', '');
     }
     async function vsAsk(text) {
       text = String(text || '').trim();
@@ -6616,7 +6680,7 @@
       return { ok: true };
     };
     window.pchMicConsentWithdraw = function () {
-      if (VS.rec) { try { VS.rec.abort(); } catch (e) { /* ignore */ } VS.rec = null; }
+      if (VS.sess) vsFinish(VS.sess, false);
       vsSetMic(false);
       vsMicConsentSet(false);
     };
@@ -6625,10 +6689,43 @@
       const b = $('vs-mic'); if (b) { b.classList.toggle('is-listening', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
       const l = $('vs-mic-label'); if (l) l.textContent = on ? 'सुन रहा हूँ… बोलिए' : (VS.consentOpen && !vsMicConsentOn() ? 'अनुमति देकर फिर से दबाएँ' : 'बोलने के लिए दबाएँ');
     }
+    /* ── Listening session ──
+       Android Chrome ends a one-shot recognition by itself and marks the text final. iPhone Safari often never marks it
+       final, does not stop on silence, and may not fire onend after stop(). So the app decides the end itself:
+         • the transcript is rebuilt from ALL results on every event (iPhone repeats / re-sends earlier text)
+         • a silence timer stops listening ~1.6 s after the last word (0.7 s once everything is final)
+         • a no-speech timer (8 s) and a hard cap (15 s) end a session that hears nothing / never ends
+         • stop() is followed by a fallback: if onend has not come within 1.2 s the session is finished anyway
+       Each session is finished exactly once (vsFinish), which always resets the mic, so the next tap always works. */
+    const VS_SILENCE_MS = 1600, VS_FINAL_MS = 700, VS_NOSPEECH_MS = 8000, VS_MAX_MS = 15000, VS_FORCE_MS = 1200;
+    function vsArm(sess, key, ms, fn) { clearTimeout(sess[key]); sess[key] = setTimeout(fn, ms); }
+    function vsStopListening(sess) {
+      sess = sess || VS.sess;
+      if (!sess || sess.done || sess.stopping) return;
+      sess.stopping = true;
+      try { sess.rec.stop(); } catch (e) { /* ignore */ }
+      vsArm(sess, 'forceT', VS_FORCE_MS, function () { vsFinish(sess, true); });   // iPhone: onend may never come
+    }
+    function vsFinish(sess, ask) {
+      if (!sess || sess.done) return;
+      sess.done = true;
+      ['silT', 'noT', 'maxT', 'forceT'].forEach(function (k) { clearTimeout(sess[k]); });
+      const rec = sess.rec;
+      rec.onresult = rec.onerror = rec.onend = rec.onspeechend = null;
+      try { rec.abort(); } catch (e) { /* already ended */ }
+      if (VS.sess === sess) { VS.sess = null; VS.rec = null; vsSetMic(false); }
+      if (!ask || sess.errored) return;
+      const t = sess.text.trim();
+      if (t) vsAsk(t);
+      else vsStatus('कोई आवाज़ सुनाई नहीं दी। माइक दबाकर दोबारा बोलें।', 'is-err');
+    }
     window.vsMicToggle = function () {
       const C = vsRecognitionCtor();
       if (!C) { vsStatus(VS_NO_REC_MSG, 'is-err'); return; }
-      if (VS.listening && VS.rec) { try { VS.rec.stop(); } catch (e) { /* ignore */ } return; }
+      if (VS.sess && !VS.sess.done) {                            // tap while listening = "done speaking"
+        if (VS.sess.stopping) vsFinish(VS.sess, true); else vsStopListening(VS.sess);
+        return;
+      }
       if (!vsMicConsentOn()) {                                   // consent first: open the box; ticking it saves consent, then the mic is tapped again
         if (!VS.consentOpen) { vsConsentShow(true); vsStatus(''); return; }
         vsReplay(document.querySelector('#vs-consent .lm-consent-tick'), 'is-pulse');   // not ticked yet (ticking saves consent at once)
@@ -6636,28 +6733,46 @@
       }
       if (document.body.classList.contains('pch-offline') || navigator.onLine === false) { vsStatus('आवाज़ पहचानने के लिए इंटरनेट चाहिए। आप सवाल टाइप भी कर सकते हैं।', 'is-err'); return; }
       vsStopSpeaking();
+      VS.gen++;                                                  // a pending answer from an earlier question is dropped
       const rec = new C();
       rec.lang = 'hi-IN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-      let finalText = '';
+      const sess = { rec: rec, text: '', done: false, stopping: false, errored: false };
       rec.onresult = function (e) {
-        let interim = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+        if (sess.done) return;
+        let fin = '', interim = '';
+        for (let i = 0; i < e.results.length; i++) {
+          const r = e.results[i]; if (!r || !r[0]) continue;
+          if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript;
         }
-        const inp = $('vs-input'); if (inp) inp.value = (finalText + interim).trim();
+        const t = (fin + interim).replace(/\s+/g, ' ').trim();
+        if (!t) return;
+        sess.text = t;
+        const inp = $('vs-input'); if (inp) inp.value = t;
+        clearTimeout(sess.noT);
+        vsArm(sess, 'silT', interim.trim() ? VS_SILENCE_MS : VS_FINAL_MS, function () { vsStopListening(sess); });
       };
+      rec.onspeechend = function () { if (!sess.done) vsArm(sess, 'silT', 400, function () { vsStopListening(sess); }); };
       rec.onerror = function (e) {
-        const m = { 'not-allowed': 'माइक की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में इस साइट के लिए माइक चालू करें।', 'service-not-allowed': 'माइक की अनुमति नहीं मिली।',
-          'no-speech': 'कोई आवाज़ सुनाई नहीं दी। दोबारा दबाकर बोलें।', 'network': 'आवाज़ पहचानने के लिए इंटरनेट चाहिए।', 'audio-capture': 'माइक नहीं मिला।' };
-        vsStatus(m[e.error] || 'आवाज़ पहचानने में दिक्कत हुई। दोबारा कोशिश करें या टाइप करें।', 'is-err');
+        if (sess.done) return;
+        const err = e && e.error;
+        if (err === 'aborted') return;                           // our own abort / stop
+        if (err === 'no-speech' && sess.text) return;            // something was heard: onend / timers finish it
+        const m = { 'not-allowed': 'माइक की अनुमति नहीं मिली। फ़ोन/ब्राउज़र की सेटिंग में इस साइट के लिए माइक चालू करें।', 'service-not-allowed': 'आवाज़ पहचानने की अनुमति नहीं मिली। iPhone पर Settings › Screen Time / Siri & Dictation में डिक्टेशन चालू होना चाहिए।',
+          'no-speech': 'कोई आवाज़ सुनाई नहीं दी। माइक दबाकर दोबारा बोलें।', 'network': 'आवाज़ पहचानने के लिए इंटरनेट चाहिए।', 'audio-capture': 'माइक नहीं मिला या कोई दूसरा ऐप उसे इस्तेमाल कर रहा है।', 'language-not-supported': 'इस फ़ोन पर हिंदी आवाज़ पहचानने की सुविधा उपलब्ध नहीं है।' };
+        sess.errored = true;
+        vsStatus(m[err] || 'आवाज़ पहचानने में दिक्कत हुई। दोबारा कोशिश करें या टाइप करें।', 'is-err');
+        vsFinish(sess, false);
       };
-      rec.onend = function () {
-        vsSetMic(false); VS.rec = null;
-        const t = (finalText || ($('vs-input') || {}).value || '').trim();
-        if (finalText.trim()) vsAsk(t);
-      };
-      try { rec.start(); VS.rec = rec; vsSetMic(true); vsStatus(''); }
-      catch (e) { vsSetMic(false); vsStatus('माइक शुरू नहीं हो सका। दोबारा कोशिश करें।', 'is-err'); }
+      rec.onend = function () { vsFinish(sess, true); };
+      try {
+        rec.start();
+        VS.sess = sess; VS.rec = rec; vsSetMic(true); vsStatus('');
+        vsArm(sess, 'noT', VS_NOSPEECH_MS, function () { vsStopListening(sess); });
+        vsArm(sess, 'maxT', VS_MAX_MS, function () { vsStopListening(sess); });
+      } catch (e) {
+        sess.done = true; VS.sess = null; VS.rec = null; vsSetMic(false);
+        vsStatus('माइक शुरू नहीं हो सका। दोबारा कोशिश करें।', 'is-err');
+      }
     };
     window.vsSubmit = function (e) { if (e) e.preventDefault(); const inp = $('vs-input'); if (inp) { inp.blur(); vsAsk(inp.value); } return false; };
     window.vsExample = function (btn) { vsAsk(btn.textContent); };
@@ -6665,23 +6780,52 @@
       try { localStorage.setItem(VS_SPEAK_KEY, cb.checked ? '1' : '0'); } catch (e) { /* ignore */ }
       if (!cb.checked) vsStopSpeaking(); else if (VS.lastSpeech) vsSpeak(VS.lastSpeech);
     };
+    // Keep the sheet inside what is really visible: with the on-screen keyboard open (or the browser bars shown) the
+    // visual viewport is smaller than the layout one, so the bottom-anchored sheet slid under the keyboard / off the top.
+    // While the sheet is open, its overlay is sized and placed to the visual viewport.
+    function vsFitViewport() {
+      const sh = $('vs-sheet'), vv = window.visualViewport;
+      if (!sh) return;
+      if (!vv || !VS.open) { sh.style.top = ''; sh.style.height = ''; sh.style.bottom = ''; return; }
+      sh.style.top = Math.round(vv.offsetTop) + 'px';
+      sh.style.height = Math.round(vv.height) + 'px';
+      sh.style.bottom = 'auto';
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', vsFitViewport);
+      window.visualViewport.addEventListener('scroll', vsFitViewport);
+    }
+    // Every opening starts fresh: the last answer, the typed question and the status line are cleared when the sheet
+    // closes, and the examples come back. (VS.gen++ in vsClose already drops any answer still being worked out.)
+    function vsReset() {
+      const ans = $('vs-answer'), inner = $('vs-ans-inner'), inp = $('vs-input');
+      if (inner) inner.innerHTML = '';
+      if (ans) ans.classList.remove('is-shown');
+      if (inp) inp.value = '';
+      vsStatus('');
+      vsShowExamples(true);
+    }
     window.vsOpen = function () {
       const sh = $('vs-sheet'); if (!sh || VS.open) return;
       if (document.body.classList.contains('pch-offline')) return;
       VS.open = true; sh.hidden = false;
+      vsFitViewport();
       document.body.classList.add('vs-lock');
       const cb = $('vs-speak'); if (cb) cb.checked = vsSpeakOn();
       const mic = $('vs-mic-wrap'); if (mic) mic.hidden = false;   // always shown; an unsupported browser explains why on tap
       vsStatus(''); vsConsentShow(false);
+      vsReset();   // fresh sheet (also covers a page that never closed it cleanly)
       spModalOpened('vs-sheet', function () { window.vsClose(true); });   // Android Back closes it
       requestAnimationFrame(() => sh.classList.add('is-in'));
     };
     window.vsClose = function (fromBack) {
       const sh = $('vs-sheet'); if (!sh || !VS.open) return;
       VS.open = false; VS.gen++;
-      if (VS.rec) { try { VS.rec.abort(); } catch (e) { /* ignore */ } VS.rec = null; }
+      if (VS.sess) vsFinish(VS.sess, false);
       vsSetMic(false); vsStopSpeaking(); vsConsentShow(false);
       sh.classList.remove('is-in'); sh.hidden = true;
+      vsReset();          // the next opening must not show this search's answer
+      vsFitViewport();   // VS.open is false here: clears the inline size
       document.body.classList.remove('vs-lock');
       spModalClosed('vs-sheet');   // no-op when Back already removed its entry
     };
@@ -6800,9 +6944,9 @@
   }
   // Settings and Profile need the app to be running: disabled while the offline screen is up.
   function netNav(on) {
-    const s = document.querySelector('.header-settings-btn'), a = netEl('header-avatar');
+    // Profile now lives inside the kebab menu, so disabling the menu button covers it too.
+    const s = document.querySelector('.header-settings-btn');
     if (s) { s.disabled = !on; if (on) s.removeAttribute('aria-disabled'); else s.setAttribute('aria-disabled', 'true'); }
-    if (a) { a.setAttribute('tabindex', on ? '0' : '-1'); if (on) a.removeAttribute('aria-disabled'); else a.setAttribute('aria-disabled', 'true'); }
     const v = netEl('header-voice-btn');
     if (v) { v.disabled = !on; if (on) v.removeAttribute('aria-disabled'); else v.setAttribute('aria-disabled', 'true'); }
     if (!on && typeof window.vsClose === 'function') window.vsClose();
@@ -7145,8 +7289,14 @@ function showSecondaryPage(pageId) {
     offsetY: 0,
     dragging: false,
     lastX: 0,
-    lastY: 0
+    lastY: 0,
+    vp: 260          // crop circle size in CSS px; read from the screen (it shrinks on narrow phones)
   };
+  function cropVp() { var v = document.getElementById('crop-viewport'); return (v && v.clientWidth) || 260; }
+  function profilePhotoError(msg) {
+    var errEl = document.getElementById('profile-modal-error');
+    if (errEl) { errEl.textContent = msg; errEl.style.display = msg ? 'block' : 'none'; }
+  }
 
   function applyAvatarToHeader(photoDataUrl) {
     var img = document.getElementById('header-avatar-img');
@@ -7154,6 +7304,7 @@ function showSecondaryPage(pageId) {
     var wrap = document.getElementById('header-avatar');
     if (!img || !wrap) return;
     if (photoDataUrl) {
+      img.onerror = function () { applyAvatarToHeader(null); };   // unreadable saved photo: show the default icon
       img.src = photoDataUrl;
       img.style.display = 'block';
       if (svg) svg.style.display = 'none';
@@ -7175,6 +7326,7 @@ function showSecondaryPage(pageId) {
     if (uploadBtn) uploadBtn.textContent = photoDataUrl ? 'फ़ोटो बदलें' : 'फ़ोटो अपलोड करें';
     if (!preview || !img) return;
     if (photoDataUrl) {
+      img.onerror = function () { refreshProfilePhotoUI(null); };   // unreadable photo: back to the placeholder
       img.src = photoDataUrl;
       img.style.display = 'block';
       if (placeholder) placeholder.style.display = 'none';
@@ -7231,6 +7383,9 @@ function showSecondaryPage(pageId) {
       timeEl.disabled = false;
     }
     if (unknownEl) unknownEl.checked = false;
+    var gm = document.getElementById('profile-gender-m'), gf = document.getElementById('profile-gender-f');
+    if (gm) gm.checked = profile.gender === 'm';
+    if (gf) gf.checked = profile.gender === 'f';
     if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
 
     refreshProfilePhotoUI(_profilePendingPhoto);
@@ -7276,16 +7431,23 @@ function showSecondaryPage(pageId) {
       }
     }
     var birthTime = (unknownEl && unknownEl.checked) ? '07:00' : ((timeEl && timeEl.value) ? timeEl.value : '12:00');
+    var gSel = document.querySelector('input[name="profile-gender"]:checked');
 
-    window.pchSaveProfile({
+    var saved = window.pchSaveProfile({
       firstName: firstName,
       lastName: lastName,
       photo: _profilePendingPhoto == null ? undefined : _profilePendingPhoto,
       birthDate: birthDate,
-      birthTime: birthTime
+      birthTime: birthTime,
+      gender: gSel ? gSel.value : ''
     });
+    if (!saved) {                                   // storage full / blocked: keep the popup open and say so
+      if (errEl) { errEl.textContent = 'प्रोफ़ाइल सेव नहीं हो पाई। फ़ोन में जगह कम हो सकती है या ब्राउज़र स्टोरेज बंद है।'; errEl.style.display = 'block'; }
+      return;
+    }
 
-    applyAvatarToHeader(_profilePendingPhoto || null);
+    applyAvatarToHeader(saved.photo || null);
+    window.pchApplyGender();                    // देता/देती → the chosen form across the app
 
     // Refresh चंद्रबल / ताराबल now that the birth details may have changed
     window.pchRecalcIfReady();
@@ -7298,17 +7460,16 @@ function showSecondaryPage(pageId) {
     var file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
     if (!file.type || file.type.indexOf('image/') !== 0) {
-      var errEl = document.getElementById('profile-modal-error');
-      if (errEl) {
-        errEl.textContent = 'कृपया एक मान्य छवि फ़ाइल चुनें।';
-        errEl.style.display = 'block';
-      }
+      profilePhotoError('कृपया एक मान्य छवि फ़ाइल चुनें।');
+      ev.target.value = '';
       return;
     }
+    profilePhotoError('');
     var reader = new FileReader();
     reader.onload = function(e) {
       openCropModal(e.target.result);
     };
+    reader.onerror = function () { profilePhotoError('यह फ़ोटो पढ़ी नहीं जा सकी। कृपया दूसरी फ़ोटो चुनें।'); };
     reader.readAsDataURL(file);
     // reset so same file can be re-selected later
     ev.target.value = '';
@@ -7319,12 +7480,19 @@ function showSecondaryPage(pageId) {
     var img = document.getElementById('crop-image');
     var zoom = document.getElementById('crop-zoom');
     if (!modal || !img) return;
+    // forget the previous photo first, so a photo that cannot be opened never re-uses old crop data
+    _cropState.img = null; _cropState.naturalW = 0; _cropState.naturalH = 0;
 
+    img.onerror = function () {
+      window.closeCropModal();
+      profilePhotoError('यह फ़ोटो खुल नहीं पाई (जैसे HEIC फ़ॉर्मैट)। कृपया JPG या PNG फ़ोटो चुनें।');
+    };
     img.onload = function() {
+      if (!img.naturalWidth) { img.onerror(); return; }
       _cropState.img = img;
       _cropState.naturalW = img.naturalWidth;
       _cropState.naturalH = img.naturalHeight;
-      var vp = 260;
+      var vp = _cropState.vp = cropVp();
       // Cover the circular viewport at min scale
       _cropState.minScale = Math.max(vp / _cropState.naturalW, vp / _cropState.naturalH);
       _cropState.scale = _cropState.minScale;
@@ -7356,8 +7524,8 @@ function showSecondaryPage(pageId) {
     var dispW = _cropState.naturalW * _cropState.scale;
     var dispH = _cropState.naturalH * _cropState.scale;
     // Clamp offsets so image always covers the circle
-    var maxOx = Math.max(0, (dispW - 260) / 2);
-    var maxOy = Math.max(0, (dispH - 260) / 2);
+    var maxOx = Math.max(0, (dispW - _cropState.vp) / 2);
+    var maxOy = Math.max(0, (dispH - _cropState.vp) / 2);
     _cropState.offsetX = Math.max(-maxOx, Math.min(maxOx, _cropState.offsetX));
     _cropState.offsetY = Math.max(-maxOy, Math.min(maxOy, _cropState.offsetY));
     img.style.width = dispW + 'px';
@@ -7366,7 +7534,7 @@ function showSecondaryPage(pageId) {
   }
 
   window.applyCrop = function applyCrop() {
-    if (!_cropState.naturalW) return;
+    if (!_cropState.img || !_cropState.naturalW || !_cropState.img.naturalWidth) return;   // nothing (valid) to crop
     var size = 256; // output pixels
     var canvas = document.createElement('canvas');
     canvas.width = size;
@@ -7378,13 +7546,14 @@ function showSecondaryPage(pageId) {
     ctx.closePath();
     ctx.clip();
 
-    // Map viewport (260×260) → canvas (size×size)
-    var scaleRatio = size / 260;
+    // Map the crop circle (vp×vp CSS px, as shown on this screen) → canvas (size×size)
+    var vp = _cropState.vp;
+    var scaleRatio = size / vp;
     var dispW = _cropState.naturalW * _cropState.scale;
     var dispH = _cropState.naturalH * _cropState.scale;
     // Image top-left in viewport coords (viewport origin at top-left of circle)
-    var imgLeft = 130 + _cropState.offsetX - dispW / 2;
-    var imgTop = 130 + _cropState.offsetY - dispH / 2;
+    var imgLeft = vp / 2 + _cropState.offsetX - dispW / 2;
+    var imgTop = vp / 2 + _cropState.offsetY - dispH / 2;
 
     ctx.drawImage(
       _cropState.img,
@@ -7394,7 +7563,9 @@ function showSecondaryPage(pageId) {
       dispH * scaleRatio
     );
 
-    var dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    var dataUrl;
+    try { dataUrl = canvas.toDataURL('image/jpeg', 0.88); }
+    catch (e) { window.closeCropModal(); profilePhotoError('यह फ़ोटो सेव नहीं हो पाई। कृपया दूसरी फ़ोटो चुनें।'); return; }
     _profilePendingPhoto = dataUrl;
     refreshProfilePhotoUI(dataUrl);
     window.closeCropModal();
@@ -7444,6 +7615,7 @@ function showSecondaryPage(pageId) {
   function loadProfileOnBoot() {
     var profile = window.pchGetProfile();
     if (profile && profile.photo) applyAvatarToHeader(profile.photo);
+    window.pchApplyGender();
   }
 
   // Boot panchang on load
@@ -7457,8 +7629,8 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.7.1';
-var SP_APP_RELEASE_DATE = '07 December 2026';
+var SP_APP_VERSION = 'v3.7.7';
+var SP_APP_RELEASE_DATE = '10 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
 /* ── Page footers: one definition for the ten .about-footer blocks in index.html ──
@@ -7486,15 +7658,33 @@ function renderFooters() {
   }
 }
 
+/* Kebab menu: the first row is the profile (avatar photo is kept in sync by applyAvatarToHeader; the name is filled here) */
+function spFillMenuProfile() {
+  var nameEl = document.getElementById('settings-profile-name');
+  var subEl = document.getElementById('settings-profile-sub');
+  if (!nameEl) return;
+  var p = {};
+  try { p = (typeof window.pchGetProfile === 'function' && window.pchGetProfile()) || {}; } catch (e) { p = {}; }
+  var name = [p.firstName, p.lastName].map(function (x) { return (x || '').trim(); }).filter(Boolean).join(' ');
+  nameEl.textContent = name || 'प्रोफ़ाइल जोड़ें';
+  if (subEl) subEl.textContent = name ? 'प्रोफ़ाइल देखें / बदलें' : 'नाम, फ़ोटो और जन्म विवरण';
+}
+function spSetMenuExpanded(open) {
+  var b = document.getElementById('header-settings-btn');
+  if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
 function toggleSettings() {
   var m = document.getElementById('settings-menu');
   if (m.classList.contains('open')) { closeSettings(); return; }
+  spFillMenuProfile();
   m.classList.add('open');
+  spSetMenuExpanded(true);
   spModalOpened('settings-menu', closeSettings);           // Back closes the menu
 }
 function closeSettings() {
   var m = document.getElementById('settings-menu');
   if (m) m.classList.remove('open');
+  spSetMenuExpanded(false);
   spModalClosed('settings-menu');
 }
 document.addEventListener('click', function(e) {
@@ -7504,41 +7694,48 @@ document.addEventListener('click', function(e) {
 });
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSettings(); });
 
+/* Accordion (Hora and Choghadiya page explainers): the title line is the button; the card under it slides down / up.
+   Several can be open at once. Closed bodies are inert, so their links / text are skipped by keyboard and screen readers. */
+function spAccSet(acc, open) {
+  if (!acc) return;
+  var head = acc.querySelector('.hacc-head'), body = acc.querySelector('.hacc-body');
+  acc.classList.toggle('is-open', open);
+  if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (body) { if (open) body.removeAttribute('inert'); else body.setAttribute('inert', ''); }
+}
+function spAccToggle(btn) {
+  var acc = btn && btn.closest('.hacc');
+  if (acc) spAccSet(acc, !acc.classList.contains('is-open'));
+}
+function spAccCloseAll(root) {
+  if (!root) return;
+  var list = root.querySelectorAll('.hacc');
+  for (var i = 0; i < list.length; i++) spAccSet(list[i], false);
+}
 function spOpenSettingsPage(id) { spDetailOpening(id); showSecondaryPage(id); spDetailOpened(); }
 function showAbout() { spOpenSettingsPage('page-about'); }
 function showAccountSettings() { spOpenSettingsPage('page-accountsettings'); syncGpsConsentUI(); syncMicConsentUI(); }
 function syncGpsConsentUI(msg, isError) {
-  var t = document.getElementById('setting-gps-consent'), ck = document.getElementById('gps-consent-check');
+  var t = document.getElementById('setting-gps-consent');
   var n = document.getElementById('gps-consent-note');
   var on = !!(window.pchGpsConsentOn && window.pchGpsConsentOn());
   if (t) { t.checked = on; t.disabled = false; }
-  if (ck) { ck.checked = false; ck.disabled = on; }    // off: fresh, unticked checkbox
-  var g = document.getElementById('gps-consent-grant'), w = document.getElementById('gps-consent-withdraw');
-  if (g) g.hidden = on;                                 // on: the checkbox line is replaced by the withdraw line
-  if (w) w.hidden = !on;
+  var g = document.getElementById('gps-consent-grant');
+  if (g) g.hidden = false;                              // the consent line stays the same, toggle on or off
   if (n) { n.textContent = msg || ''; n.classList.toggle('success', !isError); n.classList.toggle('is-error', !!isError); }
 }
-function gpsConsentReplay(el, cls) {          // restart a one-shot CSS animation
-  if (!el) return;
-  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
-  setTimeout(function () { el.classList.remove(cls); }, 900);
-}
+/* GPS / mic consent: one step — switching the toggle on gives consent, switching it off withdraws it.
+   Status line: green when consent is given, red when it is withdrawn (or could not be given). */
 function toggleGpsConsent(on) {
-  var t = document.getElementById('setting-gps-consent'), ck = document.getElementById('gps-consent-check');
+  var t = document.getElementById('setting-gps-consent');
   var n = document.getElementById('gps-consent-note');
   if (n) { n.textContent = ''; n.classList.remove('is-error'); }
   if (on) {
-    if (!ck || !ck.checked) {                 // consent not ticked: nudge the switch back off and pulse the checkbox
-      t.checked = false;
-      gpsConsentReplay(t.closest('.switch'), 'is-shake');
-      gpsConsentReplay(document.querySelector('.gps-consent-box .lm-consent-tick'), 'is-pulse');
-      return;
-    }
-    t.disabled = true; ck.disabled = true;    // consent ticked: read GPS now
+    t.disabled = true;                        // toggle on = consent: read GPS now
     if (n) { n.textContent = 'आपकी GPS लोकेशन प्राप्त की जा रही है…'; n.classList.remove('success'); }
     Promise.resolve(window.pchGpsConsentGrant ? window.pchGpsConsentGrant() : { ok: false, msg: '' }).then(function (r) {
       if (r && r.ok) syncGpsConsentUI('पंचांग अब आपकी Current GPS Location' + (r.place ? ' (' + r.place + ')' : '') + ' के अनुसार दिखाया जाएगा।');
-      else { syncGpsConsentUI((r && r.msg) || 'GPS स्थान प्राप्त नहीं हो सका।', true); if (ck) ck.checked = true; }   // keep the tick for a retry
+      else syncGpsConsentUI((r && r.msg) || 'GPS स्थान प्राप्त नहीं हो सका।', true);   // toggle falls back off; turn it on again to retry
     });
     return;
   }
@@ -7546,39 +7743,31 @@ function toggleGpsConsent(on) {
     t.checked = true;                         // cancelled: stays on
     return;
   }
-  t.disabled = true;                          // withdraw; sync then unticks the checkbox
+  t.disabled = true;                          // withdraw
   Promise.resolve(window.pchGpsConsentWithdraw ? window.pchGpsConsentWithdraw() : null).then(function (place) {
-    syncGpsConsentUI('सहमति वापस ले ली गई' + (place ? '; पंचांग अब ' + place + ' के अनुसार दिखाया जाएगा।' : '।'));
+    syncGpsConsentUI('सहमति वापस ले ली गई' + (place ? '; पंचांग अब ' + place + ' के अनुसार दिखाया जाएगा।' : '।'), true);   // withdraw: red status
   });
 }
 /* Mic consent card: same layout and behaviour as the GPS card above */
 function syncMicConsentUI(msg, isError) {
-  var t = document.getElementById('setting-mic-consent'), ck = document.getElementById('mic-consent-check');
+  var t = document.getElementById('setting-mic-consent');
   var n = document.getElementById('mic-consent-note');
   var on = !!(window.pchMicConsentOn && window.pchMicConsentOn());
   if (t) { t.checked = on; t.disabled = false; }
-  if (ck) { ck.checked = false; ck.disabled = on; }
-  var g = document.getElementById('mic-consent-grant'), w = document.getElementById('mic-consent-withdraw');
-  if (g) g.hidden = on;
-  if (w) w.hidden = !on;
+  var g = document.getElementById('mic-consent-grant');
+  if (g) g.hidden = false;                              // the consent line stays the same, toggle on or off
   if (n) { n.textContent = msg || ''; n.classList.toggle('success', !isError); n.classList.toggle('is-error', !!isError); }
 }
 function toggleMicConsent(on) {
-  var t = document.getElementById('setting-mic-consent'), ck = document.getElementById('mic-consent-check');
+  var t = document.getElementById('setting-mic-consent');
   var n = document.getElementById('mic-consent-note');
   if (n) { n.textContent = ''; n.classList.remove('is-error'); }
   if (on) {
-    if (!ck || !ck.checked) {                 // consent not ticked: nudge the switch back off and pulse the checkbox
-      t.checked = false;
-      gpsConsentReplay(t.closest('.switch'), 'is-shake');
-      gpsConsentReplay(document.querySelector('#mic-consent-grant .lm-consent-tick'), 'is-pulse');
-      return;
-    }
-    t.disabled = true; ck.disabled = true;    // consent ticked: ask the browser for the mic now
+    t.disabled = true;                        // toggle on = consent: ask the browser for the mic now
     if (n) { n.textContent = 'माइक्रोफ़ोन की अनुमति माँगी जा रही है…'; n.classList.remove('success'); }
     Promise.resolve(window.pchMicConsentGrant ? window.pchMicConsentGrant() : { ok: false, msg: '' }).then(function (r) {
       if (r && r.ok) syncMicConsentUI('बोलकर पूछने की सुविधा चालू है।');
-      else { syncMicConsentUI((r && r.msg) || 'माइक्रोफ़ोन की अनुमति नहीं मिली।', true); if (ck) ck.checked = true; }   // keep the tick for a retry
+      else syncMicConsentUI((r && r.msg) || 'माइक्रोफ़ोन की अनुमति नहीं मिली।', true);   // toggle falls back off; turn it on again to retry
     });
     return;
   }
@@ -7587,7 +7776,7 @@ function toggleMicConsent(on) {
     return;
   }
   if (window.pchMicConsentWithdraw) window.pchMicConsentWithdraw();
-  syncMicConsentUI('सहमति वापस ले ली गई। ब्राउज़र में पहले दी गई माइक की अनुमति हटाने के लिए ब्राउज़र की साइट सेटिंग देखें।');
+  syncMicConsentUI('सहमति वापस ले ली गई। ब्राउज़र में पहले दी गई माइक की अनुमति हटाने के लिए ब्राउज़र की साइट सेटिंग देखें।', true);   // withdraw: red status
 }
 function showAppSettings() { spOpenSettingsPage('page-appsettings'); syncAppSettingsUI(); }
 function showHelp() { showSecondaryPage('page-help'); }
