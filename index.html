@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261210x">
+<link rel="stylesheet" href="styles.css?v=20261211p1">
 </head>
 <body>
 
 <header class="header">
-  <div class="header-logo" onclick="showPanchang()" title="Home">
+  <div class="header-logo" onclick="showPanchang()">
     <div class="mandala">
       <img src="images/favicon.png" alt="Simple Panchang" class="header-app-icon">
     </div>
@@ -24,10 +24,10 @@
     </div>
   </div>
   <div class="header-actions">
-    <button type="button" class="header-icon-btn header-voice-btn" id="header-voice-btn" onclick="vsOpen()" title="पंचांग से पूछें" aria-label="पंचांग से पूछें (आवाज़ से खोज)">
-      <svg fill="none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11a7 7 0 0014 0M12 18v3M8.5 21h7"/></svg>
+    <button type="button" class="header-icon-btn header-voice-btn" id="header-voice-btn" onclick="vsOpen()" aria-label="पंचांग में खोजें">
+      <svg fill="none" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.55-4.55"/></svg>
     </button>
-    <button type="button" class="header-icon-btn header-settings-btn" id="header-settings-btn" onclick="toggleSettings()" title="मेनू" aria-label="मेनू" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu">
+    <button type="button" class="header-icon-btn header-settings-btn" id="header-settings-btn" onclick="toggleSettings()" aria-label="मेनू" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
     </button>
     <div class="settings-menu" id="settings-menu">
@@ -193,14 +193,14 @@
         <!-- ── PANCHANG CALENDAR (always shown at the top of the panchang) ── -->
       <div id="pch-cal-block">
         <div class="about-section">
-          <div class="about-card pch-cal-card">
+          <div class="about-card pch-cal-card" id="pch-cal-card">
             <div class="pch-cal-head">
-              <button type="button" class="pch-cal-nav" id="pch-cal-prev" onclick="pchCalNav(-1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+              <button type="button" class="pch-cal-nav" id="pch-cal-prev" onclick="spSwipeGo('cal', -1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
               <div class="pch-cal-title">
                 <div class="pch-cal-month" id="pch-cal-month"></div>
                 <div class="pch-cal-sub" id="pch-cal-sub"></div>
               </div>
-              <button type="button" class="pch-cal-nav" id="pch-cal-next" onclick="pchCalNav(1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+              <button type="button" class="pch-cal-nav" id="pch-cal-next" onclick="spSwipeGo('cal', 1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
             <div class="pch-cal-dow" id="pch-cal-dow"></div>
             <div class="pch-cal-grid is-detailed" id="pch-cal-grid"></div>
@@ -231,32 +231,6 @@
             <div class="pch-gt-note" id="pch-cal-time-note"></div>
             <!-- kept for panchang.js (it still writes the selected date here); the calendar above already shows the date -->
             <div id="pch-cal-date" hidden></div>
-          </div>
-        </div>
-
-        <!-- Public Holidays -->
-        <div class="about-section">
-          <div class="about-section-head">
-            <div class="about-section-title">सार्वजनिक अवकाश</div>
-            <button type="button" class="sec-more-btn sec-more-btn--green" onclick="showHolidaysFull()">सभी अवकाश देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
-          </div>
-          <div class="about-card">
-            <div id="pch-holiday-list">
-              <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Vrat / Tyohar -->
-        <div class="about-section">
-          <div class="about-section-head">
-            <div class="about-section-title">व्रत-त्योहार</div>
-            <button type="button" class="sec-more-btn sec-more-btn--saffron" onclick="showVratTyoharFull()">सभी व्रत-त्योहार देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
-          </div>
-          <div class="about-card">
-            <div id="pch-vrat-list">
-              <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
-            </div>
           </div>
         </div>
 
@@ -317,13 +291,39 @@
           <div class="about-section-head">
             <div class="about-section-title">मुहूर्त</div>
             <div class="pch-mdate-nav">
-              <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="pch-muhurt-prev" onclick="pchMuhurtNav(-1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+              <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="pch-muhurt-prev" onclick="spSwipeGo('muhurt', -1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
               <span class="pch-mdate-month" id="pch-muhurt-dates-month"></span>
-              <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="pch-muhurt-next" onclick="pchMuhurtNav(1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+              <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="pch-muhurt-next" onclick="spSwipeGo('muhurt', 1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
           </div>
-          <div class="about-card">
+          <div class="about-card" id="pch-muhurt-card">
             <div id="pch-muhurt-dates-list"></div>
+          </div>
+        </div>
+
+        <!-- Vrat / Tyohar -->
+        <div class="about-section">
+          <div class="about-section-head">
+            <div class="about-section-title">व्रत-त्योहार</div>
+            <button type="button" class="sec-more-btn sec-more-btn--saffron" onclick="showVratTyoharFull()">सभी व्रत-त्योहार देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="about-card">
+            <div id="pch-vrat-list">
+              <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Public Holidays -->
+        <div class="about-section">
+          <div class="about-section-head">
+            <div class="about-section-title">सार्वजनिक अवकाश</div>
+            <button type="button" class="sec-more-btn sec-more-btn--green" onclick="showHolidaysFull()">सभी अवकाश देखें <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2.4" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <div class="about-card">
+            <div id="pch-holiday-list">
+              <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
+            </div>
           </div>
         </div>
 
@@ -356,12 +356,14 @@
     <div class="about-body">
       <div class="about-section">
         <div class="pch-cal-head chogh-date-nav vrat-month-nav">
-          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="vrat-month-prev" onclick="pchVratNav(-1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="vrat-month-prev" onclick="spSwipeGo('vrat', -1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
           <span class="pch-mdate-month chogh-date-label" id="vrat-month-title"></span>
-          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="vrat-month-next" onclick="pchVratNav(1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="vrat-month-next" onclick="spSwipeGo('vrat', 1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+        <div class="sp-swipe-clip" id="vrat-swipe">
         <div class="about-card" id="vrat-full-list">
           <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
+        </div>
         </div>
       </div>
       <div class="about-footer" data-footer="plain"></div>
@@ -381,13 +383,15 @@
     <div class="about-body">
       <div class="about-section">
         <div class="pch-cal-head chogh-date-nav hol-month-nav">
-          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hol-month-prev" onclick="pchHolNav(-1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hol-month-prev" onclick="spSwipeGo('hol', -1)" aria-label="पिछला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
           <span class="pch-mdate-month chogh-date-label" id="hol-month-title"></span>
-          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hol-month-next" onclick="pchHolNav(1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hol-month-next" onclick="spSwipeGo('hol', 1)" aria-label="अगला महीना"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
         <div class="hol-filter-row" id="hol-filter-row"></div>
+        <div class="sp-swipe-clip" id="hol-swipe">
         <div class="about-card" id="hol-full-list">
           <div style="padding:10px 2px; color:var(--ink-soft); font-size:13px;">लोड हो रहा है…</div>
+        </div>
         </div>
         <div class="hol-scope-note" id="hol-scope-note" role="note" hidden></div>
       </div>
@@ -453,11 +457,12 @@
     <div class="about-body">
       <!-- One date switcher for both the day and the night Choghadiya (see pchChoghDateNav) -->
       <div class="chogh-date-nav">
-        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-prev" onclick="pchChoghDateNav(-1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-prev" onclick="spSwipeGo('chogh', -1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
         <span class="pch-mdate-month chogh-date-label" id="chogh-date-label"></span>
-        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-next" onclick="pchChoghDateNav(1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="chogh-date-next" onclick="spSwipeGo('chogh', 1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <!-- Shown only while the selected time is before today's sunrise (see pchRenderChoghadiyaFull) -->
+      <div class="sp-swipe-clip" id="chogh-swipe"><div class="sp-swipe-slide" id="chogh-swipe-slide">
       <div class="about-section" id="chogh-full-prev-section" style="display:none;">
         <div class="about-section-head"><div class="about-section-title">पिछली रात्रि का चौघड़िया (आज के सूर्योदय तक)</div><span class="chogh-card-date" id="chogh-card-date-prev"></span></div>
         <div class="about-card" id="chogh-full-prev"></div>
@@ -470,6 +475,7 @@
         <div class="about-section-head"><div class="about-section-title">रात्रि का चौघड़िया</div><span class="chogh-card-date" id="chogh-card-date-night"></span></div>
         <div class="about-card" id="chogh-full-night"></div>
       </div>
+      </div></div>
 
       <!-- ── Choghadiya explainer (static content; no calculation logic) ── -->
       <div class="about-section chogh-info hacc">
@@ -519,11 +525,12 @@
     <div class="about-body">
       <!-- One date switcher for both the day and the night Hora (see pchHoraDateNav) -->
       <div class="chogh-date-nav hora-date-nav">
-        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-prev" onclick="pchHoraDateNav(-1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
+        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-prev" onclick="spSwipeGo('hora', -1)" aria-label="पिछली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12l6 6"/></svg></button>
         <span class="pch-mdate-month chogh-date-label" id="hora-date-label"></span>
-        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-next" onclick="pchHoraDateNav(1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="pch-cal-nav pch-mdate-navbtn" id="hora-date-next" onclick="spSwipeGo('hora', 1)" aria-label="अगली तारीख"><svg class="pch-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
       <!-- Shown only while the selected time is before today's sunrise (see pchRenderHoraFull) -->
+      <div class="sp-swipe-clip" id="hora-swipe"><div class="sp-swipe-slide" id="hora-swipe-slide">
       <div class="about-section" id="hora-full-prev-section" style="display:none;">
         <div class="about-section-head"><div class="about-section-title">पिछली रात्रि की होरा (आज के सूर्योदय तक)</div><span class="chogh-card-date" id="hora-card-date-prev"></span></div>
         <div class="about-card pch-hora-card" id="hora-full-prev"></div>
@@ -536,6 +543,7 @@
         <div class="about-section-head"><div class="about-section-title">रात्रि की होरा</div><span class="chogh-card-date" id="hora-card-date-night"></span></div>
         <div class="about-card pch-hora-card" id="hora-full-night"></div>
       </div>
+      </div></div>
 
       <!-- ── Hora explainer (static content; no calculation logic) ── -->
       <!-- Explainers as an accordion: title line + chevron; tap slides the card down (panchang.js: spAccToggle). All start closed. -->
@@ -1021,7 +1029,7 @@
   </div>
 
 <script src="images/art.js?v=20261207a"></script>
-<script src="panchang.js?v=20261210s"></script>
+<script src="panchang.js?v=20261211p2"></script>
 <script>
 /* Auto-hide / auto-reveal header on scroll */
 (function () {
