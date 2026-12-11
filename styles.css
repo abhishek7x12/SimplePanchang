@@ -614,7 +614,6 @@ body.dark-mode #page-element-detail {
   top: calc((100% - 14px) * var(--p, 0));
   width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
   background: var(--brass); border: 3px solid var(--surface);
-  animation: eldPulse 2s ease-out infinite;
 }
 @keyframes eldPulse {
   0%   { box-shadow: 0 0 0 0 rgba(199,154,69,.55); }
@@ -1527,7 +1526,7 @@ body.dark-mode .pch-chogh-row.is-live.is-neutral { background: rgba(211,166,80,0
   box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55);
   -webkit-tap-highlight-color: transparent;
 }
-.pch-info.is-tour .pch-info-spot { display: block; animation: pchSpotPulse 1.6s ease-in-out infinite; }
+.pch-info.is-tour .pch-info-spot { display: block; }
 .pch-info-spot:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @keyframes pchSpotPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55); } 50% { box-shadow: 0 0 0 9px rgba(124,120,230,.18), 0 0 30px 8px rgba(124,120,230,.7); } }
 body.dark-mode .pch-info-spot { color: #B9B6F5; }
@@ -1958,7 +1957,7 @@ body.vs-lock { overflow: hidden; }
   box-shadow: 0 6px 18px rgba(63,60,154,0.35); transition: transform .15s;
 }
 .vs-mic svg { width: 34px; height: 34px; stroke: #fff; }
-.vs-mic.is-listening { background: #C0392B; box-shadow: 0 0 0 0 rgba(192,57,43,0.5); animation: vsPulse 1.2s infinite; }
+.vs-mic.is-listening { background: #C0392B; }
 @keyframes vsPulse { 0% { box-shadow: 0 0 0 0 rgba(192,57,43,0.45); } 70% { box-shadow: 0 0 0 18px rgba(192,57,43,0); } 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0); } }
 @media (prefers-reduced-motion: reduce) { .vs-mic.is-listening { animation: none; } .vs-panel { transition: none; } }
 .vs-mic-label { font-size: 13px; color: var(--ink-soft); }
@@ -2518,3 +2517,36 @@ html, body { overscroll-behavior-x: none; }
 @keyframes spNavLeaveFwdM  { from { transform: translate3d(0,0,0); }     to { transform: translate3d(-25%,0,0); } }
 @keyframes spNavEnterBackM { from { transform: translate3d(-25%,0,0); }  to { transform: translate3d(0,0,0); } }
 @keyframes spNavLeaveBackM { from { transform: translate3d(0,0,0); }     to { transform: translate3d(100%,0,0); } }
+
+/* ══════════════════════════════════════════════════════════════════
+   Pulsing rings without repainting. An animated box-shadow made the phone redraw the element on every frame
+   (the timeline's "अभी" dot did so ~45 times a second, also while its page slid in). The same look is now a ring
+   (::after / ::before) that only grows and fades — transform + opacity, done by the graphics chip.
+   ══════════════════════════════════════════════════════════════════ */
+/* timeline "अभी" dot: brass ring, 18px → ~38px, fading (was eldPulse) */
+.eld-now::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: rgba(199,154,69,.55); animation: spRingOut 2s ease-out infinite;
+}
+@keyframes spRingOut { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(2.1); opacity: 0; } 100% { transform: scale(2.1); opacity: 0; } }
+/* "Change" tour button: its glow breathes (was pchSpotPulse); the steady glow stays on the button itself */
+.pch-info.is-tour .pch-info-spot { box-shadow: 0 0 0 4px rgba(124,120,230,.35), 0 0 22px 4px rgba(124,120,230,.55); }
+.pch-info.is-tour .pch-info-spot::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  box-shadow: 0 0 0 9px rgba(124,120,230,.18), 0 0 30px 8px rgba(124,120,230,.7);
+  animation: spGlowBreathe 1.6s ease-in-out infinite;
+}
+@keyframes spGlowBreathe { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* search mic while listening: red ring, 76px → ~112px, fading (was vsPulse) */
+.vs-mic { isolation: isolate; }
+.vs-mic.is-listening::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: rgba(192,57,43,.45); animation: spRingOut 1.2s ease-out infinite;
+}
+@keyframes spRingOutMic { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(1.47); opacity: 0; } 100% { transform: scale(1.47); opacity: 0; } }
+.vs-mic.is-listening::after { animation-name: spRingOutMic; }
+@media (prefers-reduced-motion: reduce) { .eld-now::after, .pch-info.is-tour .pch-info-spot::before, .vs-mic.is-listening::after { animation: none; opacity: 0; } }
+/* While a page slides in from the side it sits beyond the right edge of the screen. That made the page twice as wide
+   for a moment, and on phones the fixed top bar (centred with left: 50%) jumped sideways with it. Clip it, so the page
+   never gets wider than the screen; "clip" does not make a scroll box, so scrolling is unchanged. */
+.pages { overflow-x: clip; }
