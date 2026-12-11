@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261211p1">
+<link rel="stylesheet" href="styles.css?v=20261211p5">
 </head>
 <body>
 
@@ -1029,31 +1029,31 @@
   </div>
 
 <script src="images/art.js?v=20261207a"></script>
-<script src="panchang.js?v=20261211p2"></script>
+<script src="panchang.js?v=20261211p4"></script>
 <script>
 /* Auto-hide / auto-reveal header on scroll */
 (function () {
   var header = document.querySelector('.header');
   if (!header) return;
   var THRESHOLD = 8, lastY = window.pageYOffset || 0, ticking = false;
+  /* After a page change the app scrolls by itself (to the top, back to the old place, or to the live item).
+     Those scrolls must not hide / show the bar: it stays visible until the person scrolls with their own finger / mouse / keys. */
+  var appScroll = false;
+  function personScrolls() { if (appScroll) { appScroll = false; lastY = window.pageYOffset || 0; } }
+  ['touchstart', 'wheel', 'mousedown', 'keydown'].forEach(function (t) { window.addEventListener(t, personScrolls, { passive: true, capture: true }); });
+  /* Called by showSecondaryPage (panchang.js) on every page change: the bar is shown at once, without its own slide,
+     so nothing moves at the top while the page slides in (it used to drop in late, on its own). */
+  window.spHeaderReset = function () {
+    appScroll = true;
+    if (header.classList.contains('header-hidden')) {
+      header.style.transition = 'none';
+      header.classList.remove('header-hidden');
+      void header.offsetWidth;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { header.style.transition = ''; }); });
+    }
+  };
   function menuOpen() { var m = document.getElementById('settings-menu'); return !!m && m.classList.contains('open'); }
   function show() { header.classList.remove('header-hidden'); }
   function hide() { if (menuOpen()) return; header.classList.add('header-hidden'); }
   function update() {
     ticking = false;
-    var y = Math.max(0, window.pageYOffset || document.documentElement.scrollTop || 0);
-    var d = y - lastY;
-    if (y <= 10) { show(); lastY = y; return; }
-    if (Math.abs(d) < THRESHOLD) return;
-    if (d > 0 && y > header.offsetHeight) hide(); else if (d < 0) show();
-    lastY = y;
-  }
-  window.addEventListener('scroll', function () {
-    if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
-  }, { passive: true });
-  /* keyboard focus inside the header must never leave it hidden */
-  header.addEventListener('focusin', show);
-})();
-</script>
-</body>
-</html>
