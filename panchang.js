@@ -7442,6 +7442,7 @@ function showSecondaryPage(pageId) {
         el.classList.remove('active');
       }
     });
+    if (window.spHeaderReset) window.spHeaderReset();   // top bar: visible at once, untouched by the app's own scrolling
     window.scrollTo(0, 0);
     if (animate) spNavStart(curEl, newEl, leaveTop, navDir, col);
   }
@@ -7800,7 +7801,7 @@ function showSecondaryPage(pageId) {
 
 /* ── Settings menu, settings pages and dark mode ── */
 var SP_CONTACT_EMAIL = 'trovatoindia@protonmail.com';
-var SP_APP_VERSION = 'v3.8.2';
+var SP_APP_VERSION = 'v3.8.3';
 var SP_APP_RELEASE_DATE = '11 December 2026';
 var SP_SETTINGS_KEY = 'sp_app_settings';
 
